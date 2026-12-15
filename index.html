@@ -1,0 +1,2917 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Panel de Control de Tractocamión Interactivo - Kenworth T800</title>
+  <style>
+    /* ==========================================================================
+       1. VARIABLES DE DISEÑO Y ESTILOS BASE (AUTOCONTENIDO, SIN DEPENDENCIAS)
+       ========================================================================== */
+    :root {
+      --bg-outer: #ECEEF3;
+      --bg-app: #FFFFFF;
+      --bg-controls: #F4F5F8;
+      --bg-card: #FFFFFF;
+      --bg-pill: #EAECEF;
+      --bg-pill-hover: #E0E3E9;
+      --bg-pill-active: #D4D8E2;
+      --primary: #2557D6;
+      --primary-dark: #1B43AD;
+      --text-main: #1F2329;
+      --text-secondary: #5B6270;
+      --text-muted: #8890A0;
+      --border-subtle: rgba(15, 23, 42, 0.08);
+      --track-off: #D3D7E2;
+      --radius-viewport: 26px;
+      --radius-card: 18px;
+      --radius-pill: 999px;
+      --shadow-app: 0 20px 50px rgba(15, 23, 42, 0.10);
+      --shadow-thumb: 0 2px 6px rgba(37, 87, 214, 0.42);
+      --font-stack: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-outer);
+      font-family: var(--font-stack);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      overflow-x: hidden;
+    }
+
+    /* ==========================================================================
+       2. CONTENEDOR MÓVIL CENTRADO (MAX-WIDTH: 440PX)
+       ========================================================================== */
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100vh;
+      background-color: var(--bg-app);
+      box-shadow: var(--shadow-app);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Cabecera superior blanca (52px) */
+    .top-header {
+      height: 52px;
+      padding: 0 18px;
+      background-color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      z-index: 30;
+      flex-shrink: 0;
+    }
+
+    .menu-trigger {
+      width: 38px;
+      height: 38px;
+      border: none;
+      background: transparent;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #4A505C;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .menu-trigger:hover {
+      background-color: #F2F4F8;
+    }
+
+    .menu-trigger:active {
+      transform: scale(0.94);
+    }
+
+    .header-status-pill {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: #F4F5F8;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      letter-spacing: 0.01em;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: #10B981;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.75);
+      transition: background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .status-dot.is-paused {
+      background-color: #F59E0B;
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.75);
+    }
+
+    /* Menú desplegable superior (Presets, Color de Cabina y Ambiente) */
+    .presets-popover {
+      position: absolute;
+      top: 52px;
+      left: 16px;
+      right: 16px;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(15, 23, 42, 0.09);
+      border-radius: 22px;
+      padding: 16px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.16);
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transform-origin: top left;
+      transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .presets-popover.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.95) translateY(-6px);
+    }
+
+    .popover-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .preset-btn {
+      padding: 9px 12px;
+      border-radius: 13px;
+      border: 1px solid var(--border-subtle);
+      background: #F7F8FA;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      background: #EEF1F7;
+      border-color: rgba(37, 87, 214, 0.25);
+    }
+
+    .preset-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* ==========================================================================
+       3. VISOR NOCTURNO SUPERIOR
+       ========================================================================== */
+    .viewport-wrapper {
+      padding: 2px 14px 14px 14px;
+      background-color: #FFFFFF;
+      flex-shrink: 0;
+    }
+
+    .truck-viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10.6;
+      min-height: 224px;
+      border-radius: var(--radius-viewport);
+      overflow: hidden;
+      background: #050811;
+      box-shadow: 0 10px 26px rgba(5, 8, 17, 0.18);
+      user-select: none;
+    }
+
+    .truck-viewport svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Indicador de RPM en tiempo real */
+    .rpm-hud {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      background: rgba(10, 15, 28, 0.64);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #E2E8F0;
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 0.25s ease;
+      z-index: 10;
+    }
+
+    .rpm-hud.off {
+      opacity: 0.45;
+    }
+
+    .rpm-bar {
+      width: 28px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .rpm-bar-fill {
+      height: 100%;
+      width: 22%;
+      background: linear-gradient(90deg, #38BDF8, #2557D6, #EF4444);
+      border-radius: 99px;
+      transition: width 0.08s linear;
+    }
+
+    /* Botón flotante Pausa / Reproducir (#E5E7EB) */
+    .pause-fab {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background-color: #E5E7EB;
+      color: #111827;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+      z-index: 10;
+    }
+
+    .pause-fab:hover {
+      background-color: #F3F4F6;
+      transform: scale(1.05);
+    }
+
+    .pause-fab:active {
+      transform: scale(0.94);
+    }
+
+    .glow-screen {
+      mix-blend-mode: screen;
+    }
+
+    /* ==========================================================================
+       4. PANEL INFERIOR DE CONTROLES (#F4F5F8)
+       ========================================================================== */
+    .controls-panel {
+      flex: 1;
+      background-color: var(--bg-controls);
+      border-top-left-radius: 26px;
+      border-top-right-radius: 26px;
+      padding: 16px 20px 26px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    /* Navegación por 3 pestañas */
+    .tabs-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background-color: #E6E8EF;
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      gap: 4px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 6px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tab-btn.active {
+      background-color: #FFFFFF;
+      color: var(--primary);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+
+    .tab-view {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tab-view.hidden {
+      display: none;
+    }
+
+    /* Controles Deslizantes (Sliders) */
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .slider-label {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-main);
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    input[type="range"].truck-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--track-off);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].truck-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      background: var(--primary);
+      cursor: pointer;
+      box-shadow: var(--shadow-thumb);
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"].truck-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.08);
+    }
+
+    input[type="range"].truck-slider::-webkit-slider-thumb:active {
+      transform: scale(1.16);
+    }
+
+    input[type="range"].truck-slider::-moz-range-thumb {
+      width: 21px;
+      height: 21px;
+      border: none;
+      border-radius: 50%;
+      background: var(--primary);
+      cursor: pointer;
+      box-shadow: var(--shadow-thumb);
+    }
+
+    .slider-value {
+      width: 48px;
+      text-align: right;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Filas de Interruptores (Switches) */
+    .switches-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 32px;
+      gap: 12px;
+    }
+
+    .switch-label-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .switch-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-main);
+    }
+
+    .switch-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .switch {
+      position: relative;
+      width: 50px;
+      height: 29px;
+      flex-shrink: 0;
+      cursor: pointer;
+      display: inline-block;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background-color: var(--track-off);
+      transition: background-color 0.22s ease;
+    }
+
+    .switch input:checked + .switch-track {
+      background-color: var(--primary);
+    }
+
+    .switch-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 23px;
+      height: 23px;
+      border-radius: 50%;
+      background-color: #FFFFFF;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .switch input:checked + .switch-track .switch-thumb {
+      transform: translateX(21px);
+    }
+
+    /* Tarjeta interna compacta */
+    .feature-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    }
+
+    .feature-card.collapsed .card-collapsible {
+      display: none;
+    }
+
+    .chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      border: 1px solid #DCE0EA;
+      background-color: #F8F9FB;
+      color: #424854;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip:hover {
+      background-color: #EEF1F7;
+    }
+
+    .chip.active {
+      background-color: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(37, 87, 214, 0.28);
+    }
+
+    .colors-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .swatches-group {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .swatch {
+      width: 23px;
+      height: 23px;
+      border-radius: 50%;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 0 0 1.5px #CBD2E0;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .swatch:hover {
+      transform: scale(1.08);
+    }
+
+    .swatch.active {
+      transform: scale(1.16);
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+
+    /* ==========================================================================
+       5. BOTONES DE ACCIÓN INFERIORES PERMANENTES
+       ========================================================================== */
+    .actions-dock {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
+    .actions-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .pill-btn {
+      width: 100%;
+      min-height: 46px;
+      padding: 11px 14px;
+      border-radius: var(--radius-pill);
+      border: none;
+      background-color: var(--bg-pill);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.14s ease, transform 0.1s ease, box-shadow 0.14s ease;
+    }
+
+    .pill-btn:hover {
+      background-color: var(--bg-pill-hover);
+    }
+
+    .pill-btn:active,
+    .pill-btn.is-pressed {
+      background-color: var(--bg-pill-active);
+      transform: scale(0.982);
+    }
+
+    .pill-btn-accent {
+      background-color: var(--primary);
+      color: #FFFFFF;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(37, 87, 214, 0.25);
+    }
+
+    .pill-btn-accent:hover {
+      background-color: var(--primary-dark);
+    }
+
+    .pill-btn-accent:active,
+    .pill-btn-accent.is-pressed {
+      background-color: #163791;
+      transform: scale(0.982);
+    }
+  </style>
+</head>
+<body>
+
+  <main class="app-shell">
+    <!-- ======================================================================
+         CABECERA SUPERIOR BLANCA (52PX) + MENÚ DE PRESETS
+         ====================================================================== -->
+    <header class="top-header">
+      <button id="menuToggleBtn" class="menu-trigger" aria-label="Menú de presets y apariencia" title="Presets y Apariencia">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M4 7H20M4 12H15M4 17H11" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+          <path d="M17.5 14.5V20.5M14.5 17.5H20.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+        </svg>
+      </button>
+
+      <div class="header-status-pill">
+        <span id="headerStatusDot" class="status-dot"></span>
+        <span id="headerStatusText">Kenworth T800 · 120 PSI</span>
+      </div>
+
+      <!-- Popover flotante de Presets, Color de Cabina y Ambiente -->
+      <div id="presetsPopover" class="presets-popover hidden" role="dialog" aria-label="Configuración rápida">
+        <div>
+          <div class="popover-section-title">Presets Rápidos</div>
+          <div class="preset-grid">
+            <button class="preset-btn" data-preset="show">✨ Modo Show</button>
+            <button class="preset-btn" data-preset="highway">🛣️ Modo Carretera</button>
+            <button class="preset-btn" data-preset="parked">🅿️ Estacionado</button>
+            <button class="preset-btn" data-preset="reset">↺ Restaurar</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="popover-section-title">Color de Cabina</div>
+          <div class="swatches-group">
+            <button class="swatch cab-swatch active" data-cab="green" style="background: linear-gradient(135deg, #2B7548, #102D1B);" title="Verde Bosque"></button>
+            <button class="swatch cab-swatch" data-cab="red" style="background: linear-gradient(135deg, #C81E1E, #4A0808);" title="Rojo Carmesí"></button>
+            <button class="swatch cab-swatch" data-cab="black" style="background: linear-gradient(135deg, #374151, #090D16);" title="Negro Medianoche"></button>
+            <button class="swatch cab-swatch" data-cab="blue" style="background: linear-gradient(135deg, #1D4ED8, #172554);" title="Azul Cobalto"></button>
+            <button class="swatch cab-swatch" data-cab="white" style="background: linear-gradient(135deg, #FFFFFF, #CBD5E1);" title="Blanco Perla"></button>
+          </div>
+        </div>
+
+        <div>
+          <div class="popover-section-title">Ambiente del Visor</div>
+          <div class="chips-row">
+            <button class="chip env-chip active" data-env="night">Noche estrellada</button>
+            <button class="chip env-chip" data-env="sunset">Atardecer</button>
+            <button class="chip env-chip" data-env="fog">Niebla</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ======================================================================
+         VISOR NOCTURNO SUPERIOR CON TRACTOCAMIÓN SVG ARTICULADO
+         ====================================================================== -->
+    <section class="viewport-wrapper">
+      <div class="truck-viewport">
+        <!-- Indicador de RPM del T800 -->
+        <div id="rpmHud" class="rpm-hud">
+          <span id="rpmText">620 RPM</span>
+          <div class="rpm-bar">
+            <div id="rpmBarFill" class="rpm-bar-fill"></div>
+          </div>
+        </div>
+
+        <!-- Botón flotante Pausa / Reproducir -->
+        <button id="pauseToggleBtn" class="pause-fab" aria-label="Pausar o reanudar" title="Pausar / Reanudar">
+          <svg id="pauseIcon" width="15" height="15" viewBox="0 0 16 16" fill="none">
+            <rect x="3.5" y="2.5" width="3.2" height="11" rx="1" fill="#111827"/>
+            <rect x="9.3" y="2.5" width="3.2" height="11" rx="1" fill="#111827"/>
+          </svg>
+          <svg id="playIcon" width="15" height="15" viewBox="0 0 16 16" fill="none" style="display:none;">
+            <path d="M4.2 2.6L13.2 8L4.2 13.4V2.6Z" fill="#111827"/>
+          </svg>
+        </button>
+
+        <!-- ILUSTRACIÓN SVG ARTICULADA DEL TRACTOCAMIÓN -->
+        <svg id="truckSceneSvg" viewBox="0 0 420 278" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- Gradientes dinámicos de cielo / ambiente -->
+            <linearGradient id="skyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop id="skyStop1" offset="0%" stop-color="#03060E"/>
+              <stop id="skyStop2" offset="62%" stop-color="#081020"/>
+              <stop id="skyStop3" offset="100%" stop-color="#0D1628"/>
+            </linearGradient>
+
+            <!-- Gradiente de carretera -->
+            <linearGradient id="roadGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#0B0F17"/>
+              <stop offset="45%" stop-color="#111724"/>
+              <stop offset="100%" stop-color="#080B12"/>
+            </linearGradient>
+
+            <!-- Pintura metálica de cabina -->
+            <linearGradient id="cabMainGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop id="cabStop0" offset="0%" stop-color="#0E2918"/>
+              <stop id="cabStop1" offset="22%" stop-color="#1F5936"/>
+              <stop id="cabStop2" offset="50%" stop-color="#2B7548"/>
+              <stop id="cabStop3" offset="78%" stop-color="#1F5936"/>
+              <stop id="cabStop4" offset="100%" stop-color="#0E2918"/>
+            </linearGradient>
+
+            <linearGradient id="hoodTopGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop id="hoodStop0" offset="0%" stop-color="#358B57"/>
+              <stop id="hoodStop1" offset="55%" stop-color="#22623B"/>
+              <stop id="hoodStop2" offset="100%" stop-color="#11341F"/>
+            </linearGradient>
+
+            <!-- Cromo metálico -->
+            <linearGradient id="chromeVGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#6B7280"/>
+              <stop offset="18%" stop-color="#E5E7EB"/>
+              <stop offset="38%" stop-color="#FFFFFF"/>
+              <stop offset="56%" stop-color="#9CA3AF"/>
+              <stop offset="82%" stop-color="#F3F4F6"/>
+              <stop offset="100%" stop-color="#4B5563"/>
+            </linearGradient>
+
+            <linearGradient id="chromeHGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#FFFFFF"/>
+              <stop offset="28%" stop-color="#D1D5DB"/>
+              <stop offset="52%" stop-color="#6B7280"/>
+              <stop offset="78%" stop-color="#F9FAFB"/>
+              <stop offset="100%" stop-color="#4B5563"/>
+            </linearGradient>
+
+            <!-- Cristal del parabrisas -->
+            <linearGradient id="glassGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#131F33"/>
+              <stop offset="50%" stop-color="#080E18"/>
+              <stop offset="100%" stop-color="#04070D"/>
+            </linearGradient>
+
+            <!-- Haces de luz -->
+            <radialGradient id="headlightBeamGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#FFFBEB" stop-opacity="0.98"/>
+              <stop offset="35%" stop-color="#FEF08A" stop-opacity="0.58"/>
+              <stop offset="70%" stop-color="#FDE047" stop-opacity="0.16"/>
+              <stop offset="100%" stop-color="#FDE047" stop-opacity="0"/>
+            </radialGradient>
+
+            <radialGradient id="amberGlowGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#FFAE00" stop-opacity="0.98"/>
+              <stop offset="45%" stop-color="#FF6D00" stop-opacity="0.55"/>
+              <stop offset="100%" stop-color="#FF3D00" stop-opacity="0"/>
+            </radialGradient>
+
+            <radialGradient id="underglowGrad" cx="50%" cy="50%" r="50%">
+              <stop id="neonStop0" offset="0%" stop-color="#60A5FA" stop-opacity="0.92"/>
+              <stop id="neonStop1" offset="48%" stop-color="#2557D6" stop-opacity="0.52"/>
+              <stop id="neonStop2" offset="100%" stop-color="#1D4ED8" stop-opacity="0"/>
+            </radialGradient>
+
+            <!-- Rejilla fina de puntos LED para los ojos del parabrisas -->
+            <pattern id="ledDotMatrixPattern" width="2.2" height="2.2" patternUnits="userSpaceOnUse">
+              <circle cx="1.1" cy="1.1" r="0.65" fill="#FFFFFF" opacity="0.55"/>
+            </pattern>
+
+            <!-- Recortes exactos de cada cristal del parabrisas para que los Ojos LED nunca se desborden -->
+            <clipPath id="leftGlassClip">
+              <path d="M161 82 L207 82 L207 108.5 L160 108.5 Z"/>
+            </clipPath>
+            <clipPath id="rightGlassClip">
+              <path d="M213 82 L259 82 L260 108.5 L213 108.5 Z"/>
+            </clipPath>
+
+            <!-- Recortes almendrados de cada ojo LED para párpados y pupila limpios -->
+            <clipPath id="leftEyeShapeClip">
+              <path d="M164.5 96 C171 86.5, 193 86.5, 202.5 96 C193 105.5, 171 105.5, 164.5 96 Z"/>
+            </clipPath>
+            <clipPath id="rightEyeShapeClip">
+              <path d="M255.5 96 C249 86.5, 227 86.5, 217.5 96 C227 105.5, 249 105.5, 255.5 96 Z"/>
+            </clipPath>
+
+            <!-- Filtros de resplandor -->
+            <filter id="glowBlur" x="-45%" y="-45%" width="190%" height="190%">
+              <feGaussianBlur stdDeviation="3.2" result="blur"/>
+              <feMerge>
+                <feMergeNode in="blur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+
+            <filter id="eyeNeonFilter" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="2.1" result="blur"/>
+              <feMerge>
+                <feMergeNode in="blur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+
+            <filter id="softGroundBlur" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="6"/>
+            </filter>
+          </defs>
+
+          <!-- ================================================================
+               FONDO: CIELO, ESTRELLAS, MONTAÑAS Y CARRETERA
+               ================================================================ -->
+          <rect x="0" y="0" width="420" height="222" fill="url(#skyGrad)"/>
+
+          <!-- Estrellas -->
+          <g id="starsGroup" fill="#E2E8F0">
+            <circle cx="34" cy="26" r="1.1" opacity="0.75"/>
+            <circle cx="72" cy="48" r="0.9" opacity="0.55"/>
+            <circle cx="108" cy="20" r="1.3" opacity="0.85"/>
+            <circle cx="144" cy="36" r="0.8" opacity="0.5"/>
+            <circle cx="282" cy="22" r="1.2" opacity="0.8"/>
+            <circle cx="316" cy="44" r="0.9" opacity="0.6"/>
+            <circle cx="356" cy="28" r="1.3" opacity="0.85"/>
+            <circle cx="388" cy="54" r="1.0" opacity="0.65"/>
+            <circle cx="52" cy="76" r="0.8" opacity="0.45"/>
+            <circle cx="372" cy="82" r="0.9" opacity="0.5"/>
+          </g>
+
+          <!-- Silueta de montañas lejanas -->
+          <path id="mountainsPath" d="M0 198 L45 174 L98 188 L152 168 L210 182 L268 166 L325 186 L378 171 L420 189 L420 222 L0 222 Z" fill="#070C17"/>
+
+          <!-- Carretera de asfalto -->
+          <rect x="0" y="216" width="420" height="62" fill="url(#roadGrad)"/>
+          <line x1="0" y1="216" x2="420" y2="216" stroke="#1E293B" stroke-width="1.2"/>
+
+          <!-- Líneas discontinuas de carriles laterales -->
+          <g stroke="#475569" stroke-width="2" stroke-linecap="round" opacity="0.55">
+            <line x1="78" y1="224" x2="62" y2="236"/>
+            <line x1="50" y1="245" x2="26" y2="264"/>
+            <line x1="342" y1="224" x2="358" y2="236"/>
+            <line x1="370" y1="245" x2="394" y2="264"/>
+          </g>
+
+          <!-- Capa de neblina atmosférica -->
+          <rect id="fogOverlay" x="0" y="0" width="420" height="278" fill="#CBD5E1" opacity="0" pointer-events="none"/>
+
+          <!-- ================================================================
+               PROYECCIONES DE LUZ EN EL PAVIMENTO
+               ================================================================ -->
+          <ellipse id="underglowPool" cx="210" cy="244" rx="116" ry="18" fill="url(#underglowGrad)" class="glow-screen" filter="url(#softGroundBlur)"/>
+
+          <g id="groundHeadlightPools" class="glow-screen">
+            <ellipse id="groundBeamLeft" cx="136" cy="246" rx="56" ry="16" fill="url(#headlightBeamGrad)"/>
+            <ellipse id="groundBeamRight" cx="284" cy="246" rx="56" ry="16" fill="url(#headlightBeamGrad)"/>
+          </g>
+
+          <!-- ================================================================
+               NEUMÁTICOS DELANTEROS Y EJE INFERIOR (FIJOS AL SUELO)
+               ================================================================ -->
+          <g id="tiresGroup">
+            <ellipse cx="210" cy="244" rx="92" ry="9" fill="#020409" opacity="0.9"/>
+
+            <!-- Llanta Izquierda -->
+            <rect x="135" y="198" width="32" height="46" rx="6" fill="#0E121A" stroke="#1F2937" stroke-width="1"/>
+            <g stroke="#1E2533" stroke-width="1.5">
+              <line x1="141" y1="205" x2="141" y2="239"/>
+              <line x1="148" y1="205" x2="148" y2="239"/>
+              <line x1="155" y1="205" x2="155" y2="239"/>
+              <line x1="161" y1="205" x2="161" y2="239"/>
+            </g>
+
+            <!-- Llanta Derecha -->
+            <rect x="253" y="198" width="32" height="46" rx="6" fill="#0E121A" stroke="#1F2937" stroke-width="1"/>
+            <g stroke="#1E2533" stroke-width="1.5">
+              <line x1="259" y1="205" x2="259" y2="239"/>
+              <line x1="265" y1="205" x2="265" y2="239"/>
+              <line x1="272" y1="205" x2="272" y2="239"/>
+              <line x1="279" y1="205" x2="279" y2="239"/>
+            </g>
+
+            <!-- Eje delantero -->
+            <rect x="165" y="216" width="90" height="10" rx="3" fill="#111827"/>
+          </g>
+
+          <!-- ================================================================
+               GRUPO DE HUMO DIÉSEL (CHIMENEAS)
+               ================================================================ -->
+          <g id="smokeLayer" pointer-events="none"></g>
+
+          <!-- ================================================================
+               CHASIS Y CABINA ARTICULADA (SUSPENSIÓN, BALANCEO Y TORQUE)
+               ================================================================ -->
+          <g id="truckBodyGroup">
+
+            <!-- CHIMENEAS DE ESCAPE CROMADAS IZQUIERDA Y DERECHA -->
+            <g id="exhaustStacks">
+              <path d="M148 164 L148 48 Q148 39 141 34 L144 31 Q155 37 155 49 L155 164 Z" fill="url(#chromeVGrad)" stroke="#374151" stroke-width="0.7"/>
+              <rect x="146" y="102" width="11" height="58" rx="2.5" fill="url(#chromeVGrad)" stroke="#4B5563" stroke-width="0.7"/>
+              <g fill="#1F2937" opacity="0.65">
+                <circle cx="150" cy="112" r="1.1"/><circle cx="153" cy="112" r="1.1"/>
+                <circle cx="150" cy="120" r="1.1"/><circle cx="153" cy="120" r="1.1"/>
+                <circle cx="150" cy="128" r="1.1"/><circle cx="153" cy="128" r="1.1"/>
+                <circle cx="150" cy="136" r="1.1"/><circle cx="153" cy="136" r="1.1"/>
+                <circle cx="150" cy="144" r="1.1"/><circle cx="153" cy="144" r="1.1"/>
+              </g>
+
+              <path d="M272 164 L272 48 Q272 39 279 34 L276 31 Q265 37 265 49 L265 164 Z" fill="url(#chromeVGrad)" stroke="#374151" stroke-width="0.7"/>
+              <rect x="263" y="102" width="11" height="58" rx="2.5" fill="url(#chromeVGrad)" stroke="#4B5563" stroke-width="0.7"/>
+              <g fill="#1F2937" opacity="0.65">
+                <circle cx="267" cy="112" r="1.1"/><circle cx="270" cy="112" r="1.1"/>
+                <circle cx="267" cy="120" r="1.1"/><circle cx="270" cy="120" r="1.1"/>
+                <circle cx="267" cy="128" r="1.1"/><circle cx="270" cy="128" r="1.1"/>
+                <circle cx="267" cy="136" r="1.1"/><circle cx="270" cy="136" r="1.1"/>
+                <circle cx="267" cy="144" r="1.1"/><circle cx="270" cy="144" r="1.1"/>
+              </g>
+            </g>
+
+            <!-- FILTROS DE AIRE LATERALES CROMADOS Y ESTRIBOS -->
+            <g id="airCleanersAndSteps">
+              <rect x="142" y="144" width="16" height="36" rx="4" fill="url(#chromeVGrad)" stroke="#374151" stroke-width="0.8"/>
+              <rect x="143" y="149" width="14" height="3" fill="#1F2937"/>
+              <rect x="143" y="172" width="14" height="3" fill="#1F2937"/>
+              <rect x="134" y="186" width="22" height="4" rx="1.5" fill="url(#chromeHGrad)"/>
+              <rect x="132" y="196" width="24" height="4" rx="1.5" fill="url(#chromeHGrad)"/>
+
+              <rect x="262" y="144" width="16" height="36" rx="4" fill="url(#chromeVGrad)" stroke="#374151" stroke-width="0.8"/>
+              <rect x="263" y="149" width="14" height="3" fill="#1F2937"/>
+              <rect x="263" y="172" width="14" height="3" fill="#1F2937"/>
+              <rect x="264" y="186" width="22" height="4" rx="1.5" fill="url(#chromeHGrad)"/>
+              <rect x="264" y="196" width="24" height="4" rx="1.5" fill="url(#chromeHGrad)"/>
+
+              <!-- Luces en espejos y estribos -->
+              <g id="mirrorAndStepLightsGroup" filter="url(#glowBlur)">
+                <circle cx="145" cy="161" r="2" fill="#FF9E00"/>
+                <circle cx="275" cy="161" r="2" fill="#FF9E00"/>
+                <rect x="137" y="187" width="12" height="2" rx="1" fill="#FF9E00"/>
+                <rect x="271" y="187" width="12" height="2" rx="1" fill="#FF9E00"/>
+                <circle cx="136" cy="96" r="2" fill="#FF9E00"/>
+                <circle cx="284" cy="96" r="2" fill="#FF9E00"/>
+              </g>
+            </g>
+
+            <!-- RETROVISORES DOBLES CROMADOS -->
+            <g id="sideMirrors">
+              <path d="M158 84 L138 84 L138 112 L158 112" fill="none" stroke="url(#chromeHGrad)" stroke-width="2.2" stroke-linejoin="round"/>
+              <rect x="133" y="85" width="9" height="22" rx="2.5" fill="url(#chromeVGrad)" stroke="#374151" stroke-width="0.8"/>
+              <rect x="134" y="109" width="8" height="7" rx="2" fill="url(#chromeVGrad)" stroke="#374151" stroke-width="0.7"/>
+
+              <path d="M262 84 L282 84 L282 112 L262 112" fill="none" stroke="url(#chromeHGrad)" stroke-width="2.2" stroke-linejoin="round"/>
+              <rect x="278" y="85" width="9" height="22" rx="2.5" fill="url(#chromeVGrad)" stroke="#374151" stroke-width="0.8"/>
+              <rect x="278" y="109" width="8" height="7" rx="2" fill="url(#chromeVGrad)" stroke="#374151" stroke-width="0.7"/>
+            </g>
+
+            <!-- TECHO DE CABINA, CORNETAS, LICUADORAS Y VISERA SOLAR -->
+            <g id="cabRoofGroup">
+              <path d="M164 62 Q210 54 256 62 L263 82 L157 82 Z" fill="url(#cabMainGrad)" stroke="#0E2918" stroke-width="1"/>
+
+              <!-- Cornetas de aire cromadas -->
+              <g id="roofHorns">
+                <ellipse cx="188" cy="63" rx="4.2" ry="3" fill="url(#chromeVGrad)" stroke="#374151" stroke-width="0.7"/>
+                <ellipse cx="188" cy="63" rx="2.2" ry="1.5" fill="#111827"/>
+                <ellipse cx="232" cy="63" rx="4.2" ry="3" fill="url(#chromeVGrad)" stroke="#374151" stroke-width="0.7"/>
+                <ellipse cx="232" cy="63" rx="2.2" ry="1.5" fill="#111827"/>
+              </g>
+
+              <!-- LICUADORAS GIRATORIAS ÁMBAR -->
+              <g id="beaconsGroup">
+                <rect x="167" y="55" width="12" height="4" rx="1.5" fill="url(#chromeHGrad)"/>
+                <path d="M168.5 55 L169.5 47 Q173 45 176.5 47 L177.5 55 Z" fill="#F59E0B" stroke="#B45309" stroke-width="0.7"/>
+                <ellipse id="beaconGlowLeft" cx="173" cy="50" rx="18" ry="12" fill="url(#amberGlowGrad)" class="glow-screen" filter="url(#glowBlur)"/>
+                <rect id="beaconBeamLeft" x="159" y="48.5" width="28" height="3" rx="1.5" fill="#FFFBEB" opacity="0.95" filter="url(#glowBlur)"/>
+
+                <rect x="241" y="55" width="12" height="4" rx="1.5" fill="url(#chromeHGrad)"/>
+                <path d="M242.5 55 L243.5 47 Q247 45 250.5 47 L251.5 55 Z" fill="#F59E0B" stroke="#B45309" stroke-width="0.7"/>
+                <ellipse id="beaconGlowRight" cx="247" cy="50" rx="18" ry="12" fill="url(#amberGlowGrad)" class="glow-screen" filter="url(#glowBlur)"/>
+                <rect id="beaconBeamRight" x="233" y="48.5" width="28" height="3" rx="1.5" fill="#FFFBEB" opacity="0.95" filter="url(#glowBlur)"/>
+              </g>
+
+              <!-- Visera Solar Cromada -->
+              <path d="M155 73 Q210 68 265 73 L263 81 Q210 76 157 81 Z" fill="url(#chromeHGrad)" stroke="#4B5563" stroke-width="0.8"/>
+
+              <!-- CHICKEN LIGHTS EN TECHO Y VISERA -->
+              <g id="chickenLightsGroup" filter="url(#glowBlur)">
+                <circle class="chicken-led" cx="164" cy="76.5" r="2.1" fill="#FF9E00"/>
+                <circle class="chicken-led" cx="176" cy="75.5" r="2.1" fill="#FF9E00"/>
+                <circle class="chicken-led" cx="188" cy="74.8" r="2.1" fill="#FF9E00"/>
+                <circle class="chicken-led" cx="199" cy="74.3" r="2.1" fill="#FF9E00"/>
+                <circle class="chicken-led" cx="210" cy="74.1" r="2.3" fill="#FFAE00"/>
+                <circle class="chicken-led" cx="221" cy="74.3" r="2.1" fill="#FF9E00"/>
+                <circle class="chicken-led" cx="232" cy="74.8" r="2.1" fill="#FF9E00"/>
+                <circle class="chicken-led" cx="244" cy="75.5" r="2.1" fill="#FF9E00"/>
+                <circle class="chicken-led" cx="256" cy="76.5" r="2.1" fill="#FF9E00"/>
+              </g>
+
+              <!-- Barra LED Estroboscópica Superior -->
+              <g id="topStrobeBar" opacity="0" filter="url(#glowBlur)">
+                <rect id="topStrobeLeft" x="172" y="77.5" width="32" height="2.6" rx="1.3" fill="#FFFFFF"/>
+                <rect id="topStrobeRight" x="216" y="77.5" width="32" height="2.6" rx="1.3" fill="#FF9E00"/>
+              </g>
+            </g>
+
+            <!-- ==============================================================
+                 PARABRISAS DIVIDIDO + OJOS LED ESTILIZADOS + LIMPIAPARABRISAS
+                 ============================================================== -->
+            <g id="windshieldAssembly">
+              <!-- Marco de parabrisas -->
+              <rect x="157" y="79" width="106" height="33" rx="4.5" fill="#161E2B" stroke="#64748B" stroke-width="1.2"/>
+              <!-- Cristal Izquierdo -->
+              <path d="M160 81.5 L208 81.5 L208 109 L159 109 Z" fill="url(#glassGrad)"/>
+              <!-- Cristal Derecho -->
+              <path d="M212 81.5 L260 81.5 L261 109 L212 109 Z" fill="url(#glassGrad)"/>
+
+              <!-- OJOS LED EN EL PARABRISAS (DEVIL EYES / LED MATRIX CORREGIDOS) -->
+              <g id="windshieldLedEyesGroup">
+                <!-- Cristal Izquierdo con ClipPath exacto -->
+                <g clip-path="url(#leftGlassClip)">
+                  <!-- Halo ambiental interior sobre el vidrio izquierdo -->
+                  <ellipse id="eyeAmbientLeft" cx="183.5" cy="96" rx="22" ry="12" fill="#FF1E27" opacity="0.34" class="glow-screen" filter="url(#glowBlur)"/>
+
+                  <g id="ledEyeLeftBlinkGroup">
+                    <!-- Resplandor neón almendrado izquierdo -->
+                    <path id="ledEyeLeftGlow" d="M164.5 96 C171 86.5, 193 86.5, 202.5 96 C193 105.5, 171 105.5, 164.5 96 Z" fill="#FF1E27" filter="url(#eyeNeonFilter)"/>
+
+                    <!-- Interior recortado del ojo izquierdo (matriz LED + pupila + párpados) -->
+                    <g clip-path="url(#leftEyeShapeClip)">
+                      <rect x="162" y="84" width="43" height="24" fill="#120406"/>
+                      <path id="ledEyeLeftCore" d="M164.5 96 C171 86.5, 193 86.5, 202.5 96 C193 105.5, 171 105.5, 164.5 96 Z" fill="#FF1E27"/>
+                      <rect x="162" y="84" width="43" height="24" fill="url(#ledDotMatrixPattern)"/>
+
+                      <!-- Pupila definida y brillante -->
+                      <g id="ledPupilLeftGroup">
+                        <ellipse id="ledPupilLeftOuter" cx="184.5" cy="96" rx="5.2" ry="6.2" fill="#FFFFFF" opacity="0.92"/>
+                        <ellipse id="ledPupilLeftInner" cx="184.5" cy="96" rx="2.4" ry="3.2" fill="#180507"/>
+                        <circle cx="183" cy="94.2" r="1.2" fill="#FFFFFF"/>
+                      </g>
+
+                      <!-- Párpados dinámicos (definen expresión Enojado, Natural, Guiño sin deformar) -->
+                      <polygon id="leftUpperEyelid" points="160,82 206,82 206,96 160,87" fill="#060A12"/>
+                      <polygon id="leftLowerEyelid" points="160,110 206,110 206,102 160,105" fill="#060A12"/>
+                    </g>
+
+                    <!-- Contorno LED fino para nitidez máxima -->
+                    <path id="ledEyeLeftRim" d="M164.5 96 C171 86.5, 193 86.5, 202.5 96 C193 105.5, 171 105.5, 164.5 96 Z" fill="none" stroke="#FF7A80" stroke-width="0.9" opacity="0.85"/>
+                  </g>
+                </g>
+
+                <!-- Cristal Derecho con ClipPath exacto -->
+                <g clip-path="url(#rightGlassClip)">
+                  <!-- Halo ambiental interior sobre el vidrio derecho -->
+                  <ellipse id="eyeAmbientRight" cx="236.5" cy="96" rx="22" ry="12" fill="#FF1E27" opacity="0.34" class="glow-screen" filter="url(#glowBlur)"/>
+
+                  <g id="ledEyeRightBlinkGroup">
+                    <!-- Resplandor neón almendrado derecho -->
+                    <path id="ledEyeRightGlow" d="M255.5 96 C249 86.5, 227 86.5, 217.5 96 C227 105.5, 249 105.5, 255.5 96 Z" fill="#FF1E27" filter="url(#eyeNeonFilter)"/>
+
+                    <!-- Interior recortado del ojo derecho -->
+                    <g clip-path="url(#rightEyeShapeClip)">
+                      <rect x="215" y="84" width="43" height="24" fill="#120406"/>
+                      <path id="ledEyeRightCore" d="M255.5 96 C249 86.5, 227 86.5, 217.5 96 C227 105.5, 249 105.5, 255.5 96 Z" fill="#FF1E27"/>
+                      <rect x="215" y="84" width="43" height="24" fill="url(#ledDotMatrixPattern)"/>
+
+                      <!-- Pupila definida y brillante -->
+                      <g id="ledPupilRightGroup">
+                        <ellipse id="ledPupilRightOuter" cx="235.5" cy="96" rx="5.2" ry="6.2" fill="#FFFFFF" opacity="0.92"/>
+                        <ellipse id="ledPupilRightInner" cx="235.5" cy="96" rx="2.4" ry="3.2" fill="#180507"/>
+                        <circle cx="234" cy="94.2" r="1.2" fill="#FFFFFF"/>
+                      </g>
+
+                      <!-- Párpados dinámicos derechos -->
+                      <polygon id="rightUpperEyelid" points="214,82 260,82 260,87 214,96" fill="#060A12"/>
+                      <polygon id="rightLowerEyelid" points="214,110 260,110 260,105 214,102" fill="#060A12"/>
+                    </g>
+
+                    <!-- Contorno LED fino -->
+                    <path id="ledEyeRightRim" d="M255.5 96 C249 86.5, 227 86.5, 217.5 96 C227 105.5, 249 105.5, 255.5 96 Z" fill="none" stroke="#FF7A80" stroke-width="0.9" opacity="0.85"/>
+                  </g>
+                </g>
+              </g>
+
+              <!-- Reflejos especulares diagonales en el vidrio -->
+              <path d="M166 83 L178 83 L169 107 L161 107 Z" fill="#FFFFFF" opacity="0.07" pointer-events="none"/>
+              <path d="M219 83 L231 83 L222 107 L214 107 Z" fill="#FFFFFF" opacity="0.07" pointer-events="none"/>
+
+              <!-- Pilar central del parabrisas -->
+              <rect x="208" y="80" width="4" height="30" fill="url(#cabMainGrad)" stroke="#0E2918" stroke-width="0.6"/>
+
+              <!-- Limpiaparabrisas articulados -->
+              <g id="wiperLeft">
+                <line x1="185" y1="109" x2="171" y2="87" stroke="#0F172A" stroke-width="2.1" stroke-linecap="round"/>
+                <line x1="175" y1="93" x2="165" y2="85" stroke="#334155" stroke-width="1.6" stroke-linecap="round"/>
+              </g>
+              <g id="wiperRight">
+                <line x1="235" y1="109" x2="221" y2="87" stroke="#0F172A" stroke-width="2.1" stroke-linecap="round"/>
+                <line x1="225" y1="93" x2="215" y2="85" stroke="#334155" stroke-width="1.6" stroke-linecap="round"/>
+              </g>
+            </g>
+
+            <!-- ==============================================================
+                 CAPÓ ESCULPIDO, GUARDABARROS, FAROS Y PARRILLA CROMADA
+                 ============================================================== -->
+            <g id="hoodAndGrilleAssembly">
+              <!-- Guardabarros Izquierdo -->
+              <path d="M156 146 Q137 148 134 166 L133 196 L166 196 L166 146 Z" fill="url(#cabMainGrad)" stroke="#0E2918" stroke-width="0.9"/>
+              <!-- Guardabarros Derecho -->
+              <path d="M264 146 Q283 148 286 166 L287 196 L254 196 L254 146 Z" fill="url(#cabMainGrad)" stroke="#0E2918" stroke-width="0.9"/>
+
+              <!-- Capó Central Esculpido -->
+              <path d="M162 112 L258 112 L266 154 L254 202 L166 202 L154 154 Z" fill="url(#hoodTopGrad)" stroke="#0E2918" stroke-width="1"/>
+              <!-- Reflejo sutil de los Ojos LED sobre el capó -->
+              <ellipse id="hoodEyeReflection" cx="210" cy="119" rx="34" ry="5.5" fill="#FF1E27" opacity="0.22" class="glow-screen" filter="url(#glowBlur)"/>
+              <!-- Líneas de carácter del capó -->
+              <path d="M172 113 L175 142 M248 113 L245 142" stroke="#FFFFFF" stroke-width="1.2" opacity="0.24"/>
+              <path d="M160 124 Q210 119 260 124" fill="none" stroke="#000000" stroke-width="1.4" opacity="0.32"/>
+
+              <!-- Intermitentes / Direccionales laterales sobre guardabarros -->
+              <g id="fenderTurnSignals">
+                <rect x="137" y="157" width="11" height="5" rx="2" fill="#D97706" stroke="#78350F" stroke-width="0.6"/>
+                <rect x="272" y="157" width="11" height="5" rx="2" fill="#D97706" stroke="#78350F" stroke-width="0.6"/>
+                <ellipse id="turnGlowLeft" cx="142.5" cy="159.5" rx="11" ry="7" fill="url(#amberGlowGrad)" class="glow-screen" filter="url(#glowBlur)"/>
+                <ellipse id="turnGlowRight" cx="277.5" cy="159.5" rx="11" ry="7" fill="url(#amberGlowGrad)" class="glow-screen" filter="url(#glowBlur)"/>
+              </g>
+
+              <!-- FAROS PRINCIPALES DE DOBLE ÓPTICA + OJOS DE ÁNGEL -->
+              <g id="headlightsAssembly">
+                <rect x="135" y="170" width="28" height="14" rx="4" fill="url(#chromeHGrad)" stroke="#374151" stroke-width="0.8"/>
+                <rect x="137" y="172" width="24" height="10" rx="2.5" fill="#1E293B"/>
+                <circle cx="143.5" cy="177" r="4" fill="#FEF9C3"/>
+                <circle cx="154.5" cy="177" r="4" fill="#FEF9C3"/>
+                <g id="angelEyesLeft" stroke="#38BDF8" stroke-width="1.3" fill="none" filter="url(#glowBlur)">
+                  <circle cx="143.5" cy="177" r="4.5"/>
+                  <circle cx="154.5" cy="177" r="4.5"/>
+                </g>
+                <ellipse id="headlightGlowLeft" cx="149" cy="177" rx="24" ry="15" fill="url(#headlightBeamGrad)" class="glow-screen" filter="url(#glowBlur)"/>
+
+                <rect x="257" y="170" width="28" height="14" rx="4" fill="url(#chromeHGrad)" stroke="#374151" stroke-width="0.8"/>
+                <rect x="259" y="172" width="24" height="10" rx="2.5" fill="#1E293B"/>
+                <circle cx="265.5" cy="177" r="4" fill="#FEF9C3"/>
+                <circle cx="276.5" cy="177" r="4" fill="#FEF9C3"/>
+                <g id="angelEyesRight" stroke="#38BDF8" stroke-width="1.3" fill="none" filter="url(#glowBlur)">
+                  <circle cx="265.5" cy="177" r="4.5"/>
+                  <circle cx="276.5" cy="177" r="4.5"/>
+                </g>
+                <ellipse id="headlightGlowRight" cx="271" cy="177" rx="24" ry="15" fill="url(#headlightBeamGrad)" class="glow-screen" filter="url(#glowBlur)"/>
+              </g>
+
+              <!-- PARRILLA CROMADA VERTICAL + RESPLANDOR NARANJA + EMBLEMA -->
+              <g id="grilleAssembly">
+                <rect x="172" y="138" width="76" height="58" rx="9" fill="url(#chromeVGrad)" stroke="#374151" stroke-width="1"/>
+                <rect x="177" y="143" width="66" height="48" rx="6" fill="#0B0F17"/>
+
+                <g id="grilleOrangeGroup">
+                  <ellipse cx="210" cy="167" rx="34" ry="23" fill="url(#amberGlowGrad)" class="glow-screen" filter="url(#glowBlur)"/>
+                  <line x1="186" y1="150" x2="186" y2="184" stroke="#FF9E00" stroke-width="2.4" opacity="0.85" filter="url(#glowBlur)"/>
+                  <line x1="234" y1="150" x2="234" y2="184" stroke="#FF9E00" stroke-width="2.4" opacity="0.85" filter="url(#glowBlur)"/>
+                </g>
+
+                <g id="grilleStrobeGroup" opacity="0" filter="url(#glowBlur)">
+                  <rect id="grilleStrobeLeft" x="181" y="153" width="22" height="4" rx="2" fill="#FFFFFF"/>
+                  <rect id="grilleStrobeRight" x="217" y="153" width="22" height="4" rx="2" fill="#FF9E00"/>
+                  <rect id="grilleStrobeLowLeft" x="181" y="175" width="22" height="4" rx="2" fill="#FF9E00"/>
+                  <rect id="grilleStrobeLowRight" x="217" y="175" width="22" height="4" rx="2" fill="#FFFFFF"/>
+                </g>
+
+                <g fill="url(#chromeVGrad)">
+                  <rect x="182" y="144" width="2.4" height="46" rx="1"/>
+                  <rect x="188" y="144" width="2.4" height="46" rx="1"/>
+                  <rect x="194" y="144" width="2.4" height="46" rx="1"/>
+                  <rect x="200" y="144" width="2.4" height="46" rx="1"/>
+                  <rect x="206" y="144" width="2.4" height="46" rx="1"/>
+                  <rect x="211.6" y="144" width="2.4" height="46" rx="1"/>
+                  <rect x="217.6" y="144" width="2.4" height="46" rx="1"/>
+                  <rect x="223.6" y="144" width="2.4" height="46" rx="1"/>
+                  <rect x="229.6" y="144" width="2.4" height="46" rx="1"/>
+                  <rect x="235.6" y="144" width="2.4" height="46" rx="1"/>
+                </g>
+
+                <g transform="translate(210, 141)">
+                  <polygon points="0,-7 9,0 0,7 -9,0" fill="url(#chromeVGrad)" stroke="#1F2937" stroke-width="0.8"/>
+                  <polygon points="0,-4.2 5.4,0 0,4.2 -5.4,0" fill="#DC2626"/>
+                </g>
+              </g>
+            </g>
+
+            <!-- ==============================================================
+                 BÓMPER DELANTERO INDEPENDIENTE
+                 ============================================================== -->
+            <g id="bumperAssembly">
+              <rect x="129" y="198" width="162" height="22" rx="4.5" fill="url(#chromeHGrad)" stroke="#374151" stroke-width="0.9"/>
+              <line x1="132" y1="201" x2="288" y2="201" stroke="#FFFFFF" stroke-width="1.2" opacity="0.85"/>
+              <circle cx="194" cy="209" r="1.4" fill="#4B5563"/>
+              <circle cx="226" cy="209" r="1.4" fill="#4B5563"/>
+              <rect x="199" y="204" width="22" height="10" rx="2" fill="#E5E7EB" stroke="#9CA3AF" stroke-width="0.6"/>
+
+              <!-- Exploradora Izquierda -->
+              <rect x="142" y="203" width="24" height="11" rx="2.5" fill="#111827" stroke="#4B5563" stroke-width="0.8"/>
+              <g id="fogLedsLeft" fill="#FEF08A">
+                <circle cx="147" cy="206.5" r="1.5"/><circle cx="154" cy="206.5" r="1.5"/><circle cx="161" cy="206.5" r="1.5"/>
+                <circle cx="147" cy="210.5" r="1.5"/><circle cx="154" cy="210.5" r="1.5"/><circle cx="161" cy="210.5" r="1.5"/>
+              </g>
+              <ellipse id="fogGlowLeft" cx="154" cy="208.5" rx="20" ry="12" fill="url(#headlightBeamGrad)" class="glow-screen" filter="url(#glowBlur)"/>
+
+              <!-- Exploradora Derecha -->
+              <rect x="254" y="203" width="24" height="11" rx="2.5" fill="#111827" stroke="#4B5563" stroke-width="0.8"/>
+              <g id="fogLedsRight" fill="#FEF08A">
+                <circle cx="259" cy="206.5" r="1.5"/><circle cx="266" cy="206.5" r="1.5"/><circle cx="273" cy="206.5" r="1.5"/>
+                <circle cx="259" cy="210.5" r="1.5"/><circle cx="266" cy="210.5" r="1.5"/><circle cx="273" cy="210.5" r="1.5"/>
+              </g>
+              <ellipse id="fogGlowRight" cx="266" cy="208.5" rx="20" ry="12" fill="url(#headlightBeamGrad)" class="glow-screen" filter="url(#glowBlur)"/>
+            </g>
+
+            <!-- Ondas acústicas visuales al tocar la corneta -->
+            <g id="hornSoundWaves" opacity="0" stroke="#38BDF8" stroke-width="1.6" fill="none" stroke-linecap="round">
+              <path d="M174 44 Q188 36 202 44"/>
+              <path d="M218 44 Q232 36 246 44"/>
+              <path d="M168 37 Q188 27 208 37" opacity="0.65"/>
+              <path d="M212 37 Q232 27 252 37" opacity="0.65"/>
+            </g>
+
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         PANEL INFERIOR DE CONTROLES (#F4F5F8)
+         ====================================================================== -->
+    <section class="controls-panel">
+      <!-- Navegación por 3 pestañas -->
+      <nav class="tabs-bar" role="tablist">
+        <button class="tab-btn active" role="tab" aria-selected="true" data-tab="basic">Básico y Motor</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="lights">Luces y Show LED</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="extras">Show y Extras</button>
+      </nav>
+
+      <!-- ====================================================================
+           PESTAÑA 1: BÁSICO Y MOTOR
+           ==================================================================== -->
+      <div id="view-basic" class="tab-view">
+        <!-- Slider 1: Bajar suspensión -->
+        <div class="slider-group">
+          <label for="suspensionSlider" class="slider-label">Bajar suspensión</label>
+          <div class="slider-row">
+            <input id="suspensionSlider" type="range" min="0" max="100" value="100" class="truck-slider" />
+            <span id="suspensionValue" class="slider-value">100%</span>
+          </div>
+        </div>
+
+        <!-- Slider 2: Altura del bómper -->
+        <div class="slider-group">
+          <label for="bumperSlider" class="slider-label">Altura del bómper</label>
+          <div class="slider-row">
+            <input id="bumperSlider" type="range" min="-100" max="100" value="-100" class="truck-slider" />
+            <span id="bumperValue" class="slider-value">-100%</span>
+          </div>
+        </div>
+
+        <div class="switches-list">
+          <!-- Ojos LED en parabrisas con selector rápido visible -->
+          <div id="quickEyesCard" class="feature-card">
+            <div class="switch-row" style="min-height: 28px;">
+              <span class="switch-title">Ojos LED en parabrisas</span>
+              <label class="switch">
+                <input type="checkbox" id="toggleWindshieldEyes" checked />
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </label>
+            </div>
+
+            <div class="card-collapsible" style="display:flex; flex-direction:column; gap:9px;">
+              <div class="chips-row">
+                <button class="chip eye-expr-chip active" data-expr="angry">Enojado</button>
+                <button class="chip eye-expr-chip" data-expr="natural">Natural</button>
+                <button class="chip eye-expr-chip" data-expr="scan">Escaneo</button>
+                <button class="chip eye-expr-chip" data-expr="wink">Guiño</button>
+                <button class="chip eye-expr-chip" data-expr="show">Show</button>
+              </div>
+              <div class="colors-row">
+                <span class="switch-sub" style="font-weight:600;">Color LED:</span>
+                <div class="swatches-group">
+                  <button class="swatch eye-color-swatch active" data-eyecolor="red" style="background:#FF1E27;" title="Rojo Intenso"></button>
+                  <button class="swatch eye-color-swatch" data-eyecolor="amber" style="background:#FF8C00;" title="Ámbar"></button>
+                  <button class="swatch eye-color-swatch" data-eyecolor="blue" style="background:#00D4FF;" title="Azul Hielo"></button>
+                  <button class="swatch eye-color-swatch" data-eyecolor="green" style="background:#10FF60;" title="Verde Neón"></button>
+                  <button class="swatch eye-color-swatch" data-eyecolor="white" style="background:#FFFFFF;" title="Blanco Puro"></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Balanceo lateral -->
+          <div class="switch-row">
+            <span class="switch-title">Balanceo lateral</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleSway" checked />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+
+          <!-- Luces delanteras -->
+          <div class="switch-row">
+            <span class="switch-title">Luces delanteras</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleHeadlights" checked />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+
+          <!-- Parpadeo luces principales -->
+          <div class="switch-row">
+            <span class="switch-title">Parpadeo luces principales</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleHeadlightFlash" checked />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+
+          <!-- Exploradoras parpadeantes -->
+          <div class="switch-row">
+            <span class="switch-title">Exploradoras parpadeantes</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleFogFlash" checked />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+
+          <!-- Luz naranja en parrilla -->
+          <div class="switch-row">
+            <span class="switch-title">Luz naranja en parrilla</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleGrilleLight" checked />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+
+          <!-- Licuadoras giratorias -->
+          <div class="switch-row">
+            <span class="switch-title">Licuadoras giratorias</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleBeacons" checked />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+
+          <!-- Motor diésel en ralentí -->
+          <div class="switch-row">
+            <span class="switch-title">Motor diésel en ralentí</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleDieselIdle" checked />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====================================================================
+           PESTAÑA 2: LUCES Y SHOW LED
+           ==================================================================== -->
+      <div id="view-lights" class="tab-view hidden">
+        <!-- Control detallado de Ojos LED en parabrisas -->
+        <div class="feature-card">
+          <div class="switch-row" style="min-height: 28px;">
+            <div class="switch-label-wrap">
+              <span class="switch-title">Ojos LED en parabrisas</span>
+              <span class="switch-sub">Matriz LED animada (Devil Eyes)</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggleWindshieldEyes2" checked />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+
+          <div class="chips-row">
+            <button class="chip eye-expr-chip active" data-expr="angry">Enojado</button>
+            <button class="chip eye-expr-chip" data-expr="natural">Natural</button>
+            <button class="chip eye-expr-chip" data-expr="scan">Escaneo</button>
+            <button class="chip eye-expr-chip" data-expr="wink">Guiño</button>
+            <button class="chip eye-expr-chip" data-expr="show">Show</button>
+          </div>
+
+          <div class="colors-row">
+            <span class="switch-sub" style="font-weight:600;">Color Matriz:</span>
+            <div class="swatches-group">
+              <button class="swatch eye-color-swatch active" data-eyecolor="red" style="background:#FF1E27;" title="Rojo Intenso"></button>
+              <button class="swatch eye-color-swatch" data-eyecolor="amber" style="background:#FF8C00;" title="Ámbar"></button>
+              <button class="swatch eye-color-swatch" data-eyecolor="blue" style="background:#00D4FF;" title="Azul Hielo"></button>
+              <button class="swatch eye-color-swatch" data-eyecolor="green" style="background:#10FF60;" title="Verde Neón"></button>
+              <button class="swatch eye-color-swatch" data-eyecolor="white" style="background:#FFFFFF;" title="Blanco Puro"></button>
+            </div>
+          </div>
+
+          <div class="slider-group" style="gap:4px;">
+            <div style="display:flex; justify-content:space-between;">
+              <span class="switch-sub" style="font-weight:600;">Intensidad de matriz LED</span>
+              <span id="eyeBrightnessVal" class="switch-sub" style="font-weight:600;">100%</span>
+            </div>
+            <input id="eyeBrightnessSlider" type="range" min="30" max="100" value="100" class="truck-slider" />
+          </div>
+        </div>
+
+        <!-- Chicken lights en techo y visera -->
+        <div class="feature-card">
+          <div class="switch-row" style="min-height: 28px;">
+            <span class="switch-title">Chicken lights en techo y visera</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleChickenLights" checked />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+          <div class="chips-row">
+            <button class="chip chicken-mode-chip active" data-chicken="steady">Fijo</button>
+            <button class="chip chicken-mode-chip" data-chicken="sweep">Barrido</button>
+            <button class="chip chicken-mode-chip" data-chicken="pulse">Pulso</button>
+          </div>
+        </div>
+
+        <!-- Luces en espejos y estribos -->
+        <div class="switch-row">
+          <span class="switch-title">Luces en espejos y estribos</span>
+          <label class="switch">
+            <input type="checkbox" id="toggleMirrorLights" checked />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+          </label>
+        </div>
+
+        <!-- Neón bajo el chasis (Underglow) -->
+        <div class="feature-card">
+          <div class="switch-row" style="min-height: 28px;">
+            <span class="switch-title">Neón bajo el chasis (Underglow)</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleUnderglow" checked />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+          <div class="colors-row">
+            <span class="switch-sub" style="font-weight:600;">Color Neón:</span>
+            <div class="swatches-group">
+              <button class="swatch neon-swatch active" data-neon="blue" style="background:#2557D6;" title="Azul"></button>
+              <button class="swatch neon-swatch" data-neon="red" style="background:#EF4444;" title="Rojo"></button>
+              <button class="swatch neon-swatch" data-neon="green" style="background:#10B981;" title="Verde"></button>
+              <button class="swatch neon-swatch" data-neon="amber" style="background:#F59E0B;" title="Ámbar"></button>
+              <button class="swatch neon-swatch" data-neon="white" style="background:#F8FAFC;" title="Blanco"></button>
+              <button class="swatch neon-swatch" data-neon="rgb" style="background:conic-gradient(red, yellow, lime, cyan, blue, magenta, red);" title="Arcoíris"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barras LED estroboscópicas -->
+        <div class="feature-card">
+          <div class="switch-row" style="min-height: 28px;">
+            <span class="switch-title">Barras LED estroboscópicas</span>
+            <label class="switch">
+              <input type="checkbox" id="toggleStrobes" />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+          </div>
+          <div class="chips-row">
+            <button class="chip strobe-mode-chip active" data-strobe="amberWhite">Blanco / Ámbar</button>
+            <button class="chip strobe-mode-chip" data-strobe="police">Azul / Rojo</button>
+          </div>
+        </div>
+
+        <!-- Ojos de ángel (Halo LED) -->
+        <div class="switch-row">
+          <span class="switch-title">Ojos de ángel (Halo LED)</span>
+          <label class="switch">
+            <input type="checkbox" id="toggleAngelEyes" checked />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+          </label>
+        </div>
+
+        <!-- Luces estacionarias -->
+        <div class="switch-row">
+          <div class="switch-label-wrap">
+            <span class="switch-title">Luces estacionarias</span>
+            <span class="switch-sub">Parpadeo ámbar con sonido de relé</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggleHazards" />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- ====================================================================
+           PESTAÑA 3: SHOW Y EXTRAS
+           ==================================================================== -->
+      <div id="view-extras" class="tab-view hidden">
+        <!-- Limpiaparabrisas -->
+        <div class="feature-card">
+          <span class="switch-title">Limpiaparabrisas</span>
+          <div class="chips-row">
+            <button class="chip wiper-chip active" data-wiper="off">Apagado</button>
+            <button class="chip wiper-chip" data-wiper="intermittent">Intermitente</button>
+            <button class="chip wiper-chip" data-wiper="fast">Rápido</button>
+          </div>
+        </div>
+
+        <!-- Humo de escape intenso -->
+        <div class="switch-row">
+          <div class="switch-label-wrap">
+            <span class="switch-title">Humo de escape intenso</span>
+            <span class="switch-sub">Mayor densidad de diésel en chimeneas</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggleHeavySmoke" />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+          </label>
+        </div>
+
+        <!-- Suspensión neumática activa -->
+        <div class="switch-row">
+          <div class="switch-label-wrap">
+            <span class="switch-title">Suspensión neumática activa</span>
+            <span class="switch-sub">Autonivelación y respuesta al acelerador</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggleAirRideActive" checked />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+          </label>
+        </div>
+
+        <!-- Color de cabina -->
+        <div class="feature-card">
+          <span class="switch-title">Color de cabina</span>
+          <div class="swatches-group" style="justify-content: space-between; padding-top: 2px;">
+            <button class="swatch cab-swatch active" data-cab="green" style="background: linear-gradient(135deg, #2B7548, #102D1B); width:28px; height:28px;" title="Verde Bosque"></button>
+            <button class="swatch cab-swatch" data-cab="red" style="background: linear-gradient(135deg, #C81E1E, #4A0808); width:28px; height:28px;" title="Rojo Carmesí"></button>
+            <button class="swatch cab-swatch" data-cab="black" style="background: linear-gradient(135deg, #374151, #090D16); width:28px; height:28px;" title="Negro Medianoche"></button>
+            <button class="swatch cab-swatch" data-cab="blue" style="background: linear-gradient(135deg, #1D4ED8, #172554); width:28px; height:28px;" title="Azul Cobalto"></button>
+            <button class="swatch cab-swatch" data-cab="white" style="background: linear-gradient(135deg, #FFFFFF, #CBD5E1); width:28px; height:28px;" title="Blanco Perla"></button>
+          </div>
+        </div>
+
+        <!-- Ambiente del visor -->
+        <div class="feature-card">
+          <span class="switch-title">Ambiente del visor</span>
+          <div class="chips-row">
+            <button class="chip env-chip active" data-env="night">Noche</button>
+            <button class="chip env-chip" data-env="sunset">Atardecer</button>
+            <button class="chip env-chip" data-env="fog">Niebla</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====================================================================
+           BOTONES DE ACCIÓN PERMANENTES AL PIE DEL PANEL
+           ==================================================================== -->
+      <div class="actions-dock">
+        <!-- Fila superior de 2 botones: Acelerar motor y Freno de motor -->
+        <div class="actions-grid-2">
+          <button id="revEngineBtn" class="pill-btn pill-btn-accent">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M12 4C6.48 4 2 8.48 2 14C2 16.21 2.72 18.25 3.94 19.9L5.55 18.29C4.58 17.09 4 15.61 4 14C4 9.58 7.58 6 12 6C16.42 6 20 9.58 20 14C20 15.61 19.42 17.09 18.45 18.29L20.06 19.9C21.28 18.25 22 16.21 22 14C22 8.48 17.52 4 12 4Z" fill="currentColor"/>
+              <path d="M12 14L16.5 9.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+              <circle cx="12" cy="14" r="2" fill="currentColor"/>
+            </svg>
+            <span>Acelerar motor</span>
+          </button>
+
+          <button id="jakeBrakeBtn" class="pill-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2"/>
+              <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
+              <path d="M12 4V7M12 17V20M4 12H7M17 12H20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span>Freno de motor</span>
+          </button>
+        </div>
+
+        <!-- Fila media: Corneta de aire -->
+        <button id="airHornBtn" class="pill-btn">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none">
+            <path d="M12 5L7.5 8.5H4C3.44772 8.5 3 8.94772 3 9.5V14.5C3 15.0523 3.44772 15.5 4 15.5H7.5L12 19V5Z" fill="currentColor"/>
+            <path d="M6.5 15.5L8 19.5H10L8.8 15.5" fill="currentColor"/>
+            <path d="M15.5 8.5L18.5 6.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M16 12H20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M15.5 15.5L18.5 17.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>Corneta de aire</span>
+        </button>
+
+        <!-- Fila inferior: Freno de aire -->
+        <button id="airBrakeBtn" class="pill-btn">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none">
+            <path d="M3 8.5H14.5C15.8807 8.5 17 7.38071 17 6C17 4.61929 15.8807 3.5 14.5 3.5C13.3 3.5 12.3 4.35 12.06 5.48" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M3 12.5H18.5C19.8807 12.5 21 13.6193 21 15C21 16.3807 19.8807 17.5 18.5 17.5C17.3 17.5 16.3 16.65 16.06 15.52" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M4 16.5H11.5C12.6046 16.5 13.5 17.3954 13.5 18.5C13.5 19.6046 12.6046 20.5 11.5 20.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>Freno de aire</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /**
+     * ==========================================================================
+     * 1. MOTOR DE AUDIO PROCEDURAL KENWORTH T800 (CUMMINS ISX / CAT C15 6L)
+     * ==========================================================================
+     */
+    class KenworthT800AudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.isReady = false;
+
+        // Nodos del motor diésel pesado de 6 cilindros en línea
+        this.dieselMasterGain = null;
+        this.oscFundamental = null;   // Frecuencia de encendido (620 RPM -> ~31 Hz)
+        this.oscHarmonic2 = null;     // Segundo armónico grave de chimenea doble
+        this.oscSubBass = null;       // Cuerpo subgrave del bloque diésel
+        this.exhaustResonator = null; // Resonancia metálica de escapes verticales
+        this.cylinderLfo = null;      // Cadencia rítmica ("chug-chug") de 6 cilindros
+        this.cylinderLfoGain = null;
+
+        // Turbocompresor de geometría variable (VGT)
+        this.turboOsc = null;
+        this.turboGain = null;
+
+        // Freno de motor (Jake Brake T800 de compresión)
+        this.jakeMasterGain = null;
+        this.jakeCarrierOsc = null;
+        this.jakeChopperOsc = null;
+        this.jakeFilter = null;
+
+        // Corneta de aire bitonal grave de techo
+        this.hornMasterGain = null;
+        this.hornOsc1 = null;
+        this.hornOsc2 = null;
+        this.hornOsc3 = null;
+      }
+
+      init() {
+        if (this.isReady) {
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return;
+        }
+
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+
+          this.ctx = new AudioContextClass();
+
+          // --- A. MOTOR DIÉSEL KENWORTH T800 (6 CILINDROS EN LÍNEA) ---
+          this.dieselMasterGain = this.ctx.createGain();
+          this.dieselMasterGain.gain.value = 0.0001;
+
+          // Filtro resonante de chimeneas verticales
+          this.exhaustResonator = this.ctx.createBiquadFilter();
+          this.exhaustResonator.type = 'lowpass';
+          this.exhaustResonator.frequency.value = 128;
+          this.exhaustResonator.Q.value = 3.6;
+
+          this.oscFundamental = this.ctx.createOscillator();
+          this.oscFundamental.type = 'sawtooth';
+          this.oscFundamental.frequency.value = 31.0; // 620 RPM (3 pulsos por rev = 31 Hz)
+
+          this.oscHarmonic2 = this.ctx.createOscillator();
+          this.oscHarmonic2.type = 'sawtooth';
+          this.oscHarmonic2.frequency.value = 62.0;
+
+          this.oscSubBass = this.ctx.createOscillator();
+          this.oscSubBass.type = 'sine';
+          this.oscSubBass.frequency.value = 31.0;
+
+          const subGain = this.ctx.createGain();
+          subGain.gain.value = 0.55;
+
+          // Cadencia característica de ralentí diésel pesado
+          this.cylinderLfo = this.ctx.createOscillator();
+          this.cylinderLfo.type = 'sine';
+          this.cylinderLfo.frequency.value = 10.33; // ~620 RPM / 60
+
+          this.cylinderLfoGain = this.ctx.createGain();
+          this.cylinderLfoGain.gain.value = 0.055;
+
+          this.oscFundamental.connect(this.exhaustResonator);
+          this.oscHarmonic2.connect(this.exhaustResonator);
+          this.oscSubBass.connect(subGain);
+          subGain.connect(this.exhaustResonator);
+
+          this.exhaustResonator.connect(this.dieselMasterGain);
+          this.cylinderLfo.connect(this.cylinderLfoGain);
+          this.cylinderLfoGain.connect(this.dieselMasterGain.gain);
+          this.dieselMasterGain.connect(this.ctx.destination);
+
+          // Silbido del turbocompresor VGT
+          this.turboOsc = this.ctx.createOscillator();
+          this.turboOsc.type = 'sine';
+          this.turboOsc.frequency.value = 1350;
+
+          this.turboGain = this.ctx.createGain();
+          this.turboGain.gain.value = 0.0001;
+
+          this.turboOsc.connect(this.turboGain);
+          this.turboGain.connect(this.ctx.destination);
+
+          this.oscFundamental.start();
+          this.oscHarmonic2.start();
+          this.oscSubBass.start();
+          this.cylinderLfo.start();
+          this.turboOsc.start();
+
+          // --- B. FRENO DE MOTOR (JAKE BRAKE T800) ---
+          this.jakeMasterGain = this.ctx.createGain();
+          this.jakeMasterGain.gain.value = 0.0001;
+
+          this.jakeFilter = this.ctx.createBiquadFilter();
+          this.jakeFilter.type = 'bandpass';
+          this.jakeFilter.frequency.value = 112;
+          this.jakeFilter.Q.value = 2.1;
+
+          this.jakeCarrierOsc = this.ctx.createOscillator();
+          this.jakeCarrierOsc.type = 'sawtooth';
+          this.jakeCarrierOsc.frequency.value = 54;
+
+          this.jakeChopperOsc = this.ctx.createOscillator();
+          this.jakeChopperOsc.type = 'square';
+          this.jakeChopperOsc.frequency.value = 18.5; // Tableteo seco de válvulas de escape
+
+          const jakeChopGain = this.ctx.createGain();
+          jakeChopGain.gain.value = 0.19;
+
+          this.jakeCarrierOsc.connect(this.jakeFilter);
+          this.jakeFilter.connect(this.jakeMasterGain);
+          this.jakeChopperOsc.connect(jakeChopGain);
+          jakeChopGain.connect(this.jakeMasterGain.gain);
+          this.jakeMasterGain.connect(this.ctx.destination);
+
+          this.jakeCarrierOsc.start();
+          this.jakeChopperOsc.start();
+
+          // --- C. CORNETA DE AIRE BITONAL GRAVE ---
+          this.hornMasterGain = this.ctx.createGain();
+          this.hornMasterGain.gain.value = 0.0001;
+
+          const hornFilter = this.ctx.createBiquadFilter();
+          hornFilter.type = 'lowpass';
+          hornFilter.frequency.value = 1580;
+
+          this.hornOsc1 = this.ctx.createOscillator();
+          this.hornOsc1.type = 'sawtooth';
+          this.hornOsc1.frequency.value = 174.61; // F3 grave
+
+          this.hornOsc2 = this.ctx.createOscillator();
+          this.hornOsc2.type = 'sawtooth';
+          this.hornOsc2.frequency.value = 220.00; // A3
+
+          this.hornOsc3 = this.ctx.createOscillator();
+          this.hornOsc3.type = 'sawtooth';
+          this.hornOsc3.frequency.value = 261.63; // C4
+
+          this.hornOsc1.connect(hornFilter);
+          this.hornOsc2.connect(hornFilter);
+          this.hornOsc3.connect(hornFilter);
+          hornFilter.connect(this.hornMasterGain);
+          this.hornMasterGain.connect(this.ctx.destination);
+
+          this.hornOsc1.start();
+          this.hornOsc2.start();
+          this.hornOsc3.start();
+
+          this.isReady = true;
+        } catch (err) {
+          console.warn('Web Audio API no disponible:', err);
+        }
+      }
+
+      updateEngine(isRunning, isPaused, rpmRatio, jakeActive) {
+        if (!this.isReady || !this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        if (!isRunning || isPaused) {
+          this.dieselMasterGain.gain.setTargetAtTime(0.0001, now, 0.12);
+          this.turboGain.gain.setTargetAtTime(0.0001, now, 0.1);
+          this.jakeMasterGain.gain.setTargetAtTime(0.0001, now, 0.06);
+          return;
+        }
+
+        // 620 RPM (rpmRatio=0) hasta 2150 RPM (rpmRatio=1)
+        const fundamental = 31.0 + rpmRatio * 76.5;
+        const resonatorCutoff = 128 + rpmRatio * 340;
+        const lfoRate = 10.33 + rpmRatio * 25.5;
+        const engineGain = 0.16 + rpmRatio * 0.13;
+
+        this.oscFundamental.frequency.setTargetAtTime(fundamental, now, 0.055);
+        this.oscHarmonic2.frequency.setTargetAtTime(fundamental * 2.01, now, 0.055);
+        this.oscSubBass.frequency.setTargetAtTime(fundamental, now, 0.055);
+        this.exhaustResonator.frequency.setTargetAtTime(resonatorCutoff, now, 0.06);
+        this.cylinderLfo.frequency.setTargetAtTime(lfoRate, now, 0.055);
+        this.dieselMasterGain.gain.setTargetAtTime(engineGain, now, 0.07);
+
+        // Silbido del turbo al subir presión de admisión
+        const turboLevel = rpmRatio > 0.12 ? (rpmRatio - 0.12) * 0.048 : 0.0001;
+        const turboFreq = 1380 + rpmRatio * 2650;
+        this.turboOsc.frequency.setTargetAtTime(turboFreq, now, 0.065);
+        this.turboGain.gain.setTargetAtTime(turboLevel, now, 0.07);
+
+        // Freno de motor (Jake Brake) modulado por RPM
+        if (jakeActive) {
+          this.jakeCarrierOsc.frequency.setTargetAtTime(46 + rpmRatio * 38, now, 0.04);
+          this.jakeChopperOsc.frequency.setTargetAtTime(14 + rpmRatio * 14, now, 0.04);
+          this.jakeMasterGain.gain.setTargetAtTime(0.21, now, 0.035);
+        } else {
+          this.jakeMasterGain.gain.setTargetAtTime(0.0001, now, 0.055);
+        }
+      }
+
+      triggerTurboBlowOff() {
+        if (!this.isReady || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const duration = 0.42;
+          const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.34));
+          }
+
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(3100, now);
+          filter.frequency.exponentialRampToValueAtTime(980, now + duration);
+          filter.Q.value = 3.0;
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start(now);
+        } catch (e) {}
+      }
+
+      setAirHorn(active, isPaused) {
+        if (!this.isReady || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        if (active && !isPaused) {
+          this.hornMasterGain.gain.setTargetAtTime(0.18, now, 0.025);
+        } else {
+          this.hornMasterGain.gain.setTargetAtTime(0.0001, now, 0.06);
+        }
+      }
+
+      triggerAirBrake() {
+        if (!this.isReady || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const duration = 0.88;
+          const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+
+          for (let i = 0; i < bufferSize; i++) {
+            const env = Math.sin(Math.min(1, i / (bufferSize * 0.08)) * (Math.PI / 2)) *
+                        Math.exp(-i / (bufferSize * 0.34));
+            data[i] = (Math.random() * 2 - 1) * env;
+          }
+
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(2450, now);
+          filter.frequency.exponentialRampToValueAtTime(880, now + duration);
+          filter.Q.value = 1.6;
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start(now);
+        } catch (e) {}
+      }
+
+      triggerRelayClick(isHigh) {
+        if (!this.isReady || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(isHigh ? 920 : 680, now);
+          osc.frequency.exponentialRampToValueAtTime(180, now + 0.025);
+
+          gain.gain.setValueAtTime(0.055, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.03);
+        } catch (e) {}
+      }
+    }
+
+    /**
+     * ==========================================================================
+     * 2. PALETAS DE COLORES Y CONFIGURACIÓN VISUAL
+     * ==========================================================================
+     */
+    const CAB_PALETTES = {
+      green: {
+        cab: ['#0E2918', '#1F5936', '#2B7548', '#1F5936', '#0E2918'],
+        hood: ['#358B57', '#22623B', '#11341F']
+      },
+      red: {
+        cab: ['#3B0707', '#8F1414', '#C81E1E', '#8F1414', '#3B0707'],
+        hood: ['#DC2626', '#991B1B', '#450A0A']
+      },
+      black: {
+        cab: ['#090D16', '#1F2937', '#374151', '#1F2937', '#090D16'],
+        hood: ['#4B5563', '#1F2937', '#090D16']
+      },
+      blue: {
+        cab: ['#0F172A', '#1E3A8A', '#1D4ED8', '#1E3A8A', '#0F172A'],
+        hood: ['#2563EB', '#1E40AF', '#172554']
+      },
+      white: {
+        cab: ['#94A3B8', '#E2E8F0', '#FFFFFF', '#E2E8F0', '#94A3B8'],
+        hood: ['#FFFFFF', '#E2E8F0', '#94A3B8']
+      }
+    };
+
+    const ENV_PALETTES = {
+      night: {
+        sky: ['#03060E', '#081020', '#0D1628'],
+        mountain: '#070C17',
+        starsOpacity: 1,
+        fogOpacity: 0
+      },
+      sunset: {
+        sky: ['#16122B', '#4C1D3D', '#9A3412'],
+        mountain: '#1A1025',
+        starsOpacity: 0.35,
+        fogOpacity: 0.04
+      },
+      fog: {
+        sky: ['#1E293B', '#334155', '#475569'],
+        mountain: '#263244',
+        starsOpacity: 0,
+        fogOpacity: 0.24
+      }
+    };
+
+    const EYE_PALETTES = {
+      red:   { main: '#FF1E27', rim: '#FF858A', glow: '#DC2626' },
+      amber: { main: '#FF8C00', rim: '#FCD34D', glow: '#D97706' },
+      blue:  { main: '#00D4FF', rim: '#BAE6FD', glow: '#0284C7' },
+      green: { main: '#10FF60', rim: '#A7F3D0', glow: '#059669' },
+      white: { main: '#FFFFFF', rim: '#E0F2FE', glow: '#94A3B8' }
+    };
+
+    const NEON_PALETTES = {
+      blue:  ['#60A5FA', '#2557D6', '#1D4ED8'],
+      red:   ['#FCA5A5', '#EF4444', '#991B1B'],
+      green: ['#6EE7B7', '#10B981', '#047857'],
+      amber: ['#FDE68A', '#F59E0B', '#B45309'],
+      white: ['#FFFFFF', '#E0F2FE', '#7DD3FC']
+    };
+
+    /**
+     * ==========================================================================
+     * 3. ESTADO GLOBAL DEL SISTEMA
+     * ==========================================================================
+     */
+    const state = {
+      isPaused: false,
+      suspension: 100,
+      bumperHeight: -100,
+      sway: true,
+      headlights: true,
+      headlightFlash: true,
+      fogFlash: true,
+      grilleLight: true,
+      beacons: true,
+      dieselIdle: true,
+
+      // Ojos LED en parabrisas
+      windshieldEyes: true,
+      eyeExpression: 'angry', // 'angry' | 'natural' | 'scan' | 'wink' | 'show'
+      eyeColor: 'red',        // 'red' | 'amber' | 'blue' | 'green' | 'white'
+      eyeBrightness: 100,
+
+      // Luces y Show LED
+      chickenLights: true,
+      chickenMode: 'steady',  // 'steady' | 'sweep' | 'pulse'
+      mirrorLights: true,
+      angelEyes: true,
+      strobes: false,
+      strobeMode: 'amberWhite', // 'amberWhite' | 'police'
+      hazards: false,
+      underglow: true,
+      neonColor: 'blue',      // 'blue' | 'red' | 'green' | 'amber' | 'white' | 'rgb'
+
+      // Show y Extras
+      wiperMode: 'off',       // 'off' | 'intermittent' | 'fast'
+      heavySmoke: false,
+      airRideActive: true,
+      cabColor: 'green',
+      environment: 'night',
+
+      // Estados interactivos en tiempo real
+      revActive: false,
+      jakeActive: false,
+      hornActive: false,
+      rpmRatio: 0,
+      brakePitch: 0,
+      airPsi: 120,
+      lastHazardHalfCycle: -1,
+      smokeParticles: []
+    };
+
+    const audio = new KenworthT800AudioEngine();
+
+    /**
+     * ==========================================================================
+     * 4. REFERENCIAS AL DOM Y SVG
+     * ==========================================================================
+     */
+    const dom = {
+      menuToggleBtn: document.getElementById('menuToggleBtn'),
+      presetsPopover: document.getElementById('presetsPopover'),
+      headerStatusDot: document.getElementById('headerStatusDot'),
+      headerStatusText: document.getElementById('headerStatusText'),
+      rpmHud: document.getElementById('rpmHud'),
+      rpmText: document.getElementById('rpmText'),
+      rpmBarFill: document.getElementById('rpmBarFill'),
+      pauseToggleBtn: document.getElementById('pauseToggleBtn'),
+      pauseIcon: document.getElementById('pauseIcon'),
+      playIcon: document.getElementById('playIcon'),
+
+      // Sliders
+      suspensionSlider: document.getElementById('suspensionSlider'),
+      suspensionValue: document.getElementById('suspensionValue'),
+      bumperSlider: document.getElementById('bumperSlider'),
+      bumperValue: document.getElementById('bumperValue'),
+      eyeBrightnessSlider: document.getElementById('eyeBrightnessSlider'),
+      eyeBrightnessVal: document.getElementById('eyeBrightnessVal'),
+
+      // Switches
+      toggleSway: document.getElementById('toggleSway'),
+      toggleWindshieldEyes: document.getElementById('toggleWindshieldEyes'),
+      toggleWindshieldEyes2: document.getElementById('toggleWindshieldEyes2'),
+      quickEyesCard: document.getElementById('quickEyesCard'),
+      toggleHeadlights: document.getElementById('toggleHeadlights'),
+      toggleHeadlightFlash: document.getElementById('toggleHeadlightFlash'),
+      toggleFogFlash: document.getElementById('toggleFogFlash'),
+      toggleGrilleLight: document.getElementById('toggleGrilleLight'),
+      toggleBeacons: document.getElementById('toggleBeacons'),
+      toggleDieselIdle: document.getElementById('toggleDieselIdle'),
+
+      toggleChickenLights: document.getElementById('toggleChickenLights'),
+      toggleMirrorLights: document.getElementById('toggleMirrorLights'),
+      toggleAngelEyes: document.getElementById('toggleAngelEyes'),
+      toggleStrobes: document.getElementById('toggleStrobes'),
+      toggleHazards: document.getElementById('toggleHazards'),
+      toggleUnderglow: document.getElementById('toggleUnderglow'),
+
+      toggleHeavySmoke: document.getElementById('toggleHeavySmoke'),
+      toggleAirRideActive: document.getElementById('toggleAirRideActive'),
+
+      // Botones inferiores
+      revEngineBtn: document.getElementById('revEngineBtn'),
+      jakeBrakeBtn: document.getElementById('jakeBrakeBtn'),
+      airHornBtn: document.getElementById('airHornBtn'),
+      airBrakeBtn: document.getElementById('airBrakeBtn'),
+
+      // Grupos y elementos SVG
+      truckBodyGroup: document.getElementById('truckBodyGroup'),
+      bumperAssembly: document.getElementById('bumperAssembly'),
+      smokeLayer: document.getElementById('smokeLayer'),
+      hornSoundWaves: document.getElementById('hornSoundWaves'),
+
+      // Luces SVG
+      headlightGlowLeft: document.getElementById('headlightGlowLeft'),
+      headlightGlowRight: document.getElementById('headlightGlowRight'),
+      groundBeamLeft: document.getElementById('groundBeamLeft'),
+      groundBeamRight: document.getElementById('groundBeamRight'),
+      fogGlowLeft: document.getElementById('fogGlowLeft'),
+      fogGlowRight: document.getElementById('fogGlowRight'),
+      fogLedsLeft: document.getElementById('fogLedsLeft'),
+      fogLedsRight: document.getElementById('fogLedsRight'),
+      grilleOrangeGroup: document.getElementById('grilleOrangeGroup'),
+      beaconGlowLeft: document.getElementById('beaconGlowLeft'),
+      beaconGlowRight: document.getElementById('beaconGlowRight'),
+      beaconBeamLeft: document.getElementById('beaconBeamLeft'),
+      beaconBeamRight: document.getElementById('beaconBeamRight'),
+
+      // Ojos LED SVG
+      windshieldLedEyesGroup: document.getElementById('windshieldLedEyesGroup'),
+      eyeAmbientLeft: document.getElementById('eyeAmbientLeft'),
+      eyeAmbientRight: document.getElementById('eyeAmbientRight'),
+      ledEyeLeftBlinkGroup: document.getElementById('ledEyeLeftBlinkGroup'),
+      ledEyeRightBlinkGroup: document.getElementById('ledEyeRightBlinkGroup'),
+      ledEyeLeftGlow: document.getElementById('ledEyeLeftGlow'),
+      ledEyeLeftCore: document.getElementById('ledEyeLeftCore'),
+      ledEyeLeftRim: document.getElementById('ledEyeLeftRim'),
+      ledEyeRightGlow: document.getElementById('ledEyeRightGlow'),
+      ledEyeRightCore: document.getElementById('ledEyeRightCore'),
+      ledEyeRightRim: document.getElementById('ledEyeRightRim'),
+      ledPupilLeftGroup: document.getElementById('ledPupilLeftGroup'),
+      ledPupilRightGroup: document.getElementById('ledPupilRightGroup'),
+      leftUpperEyelid: document.getElementById('leftUpperEyelid'),
+      leftLowerEyelid: document.getElementById('leftLowerEyelid'),
+      rightUpperEyelid: document.getElementById('rightUpperEyelid'),
+      rightLowerEyelid: document.getElementById('rightLowerEyelid'),
+      hoodEyeReflection: document.getElementById('hoodEyeReflection'),
+
+      // Luces adicionales SVG
+      chickenLightsGroup: document.getElementById('chickenLightsGroup'),
+      chickenLeds: document.querySelectorAll('.chicken-led'),
+      mirrorAndStepLightsGroup: document.getElementById('mirrorAndStepLightsGroup'),
+      angelEyesLeft: document.getElementById('angelEyesLeft'),
+      angelEyesRight: document.getElementById('angelEyesRight'),
+      topStrobeBar: document.getElementById('topStrobeBar'),
+      topStrobeLeft: document.getElementById('topStrobeLeft'),
+      topStrobeRight: document.getElementById('topStrobeRight'),
+      grilleStrobeGroup: document.getElementById('grilleStrobeGroup'),
+      grilleStrobeLeft: document.getElementById('grilleStrobeLeft'),
+      grilleStrobeRight: document.getElementById('grilleStrobeRight'),
+      grilleStrobeLowLeft: document.getElementById('grilleStrobeLowLeft'),
+      grilleStrobeLowRight: document.getElementById('grilleStrobeLowRight'),
+      turnGlowLeft: document.getElementById('turnGlowLeft'),
+      turnGlowRight: document.getElementById('turnGlowRight'),
+      underglowPool: document.getElementById('underglowPool'),
+      wiperLeft: document.getElementById('wiperLeft'),
+      wiperRight: document.getElementById('wiperRight')
+    };
+
+    /**
+     * ==========================================================================
+     * 5. UTILIDADES DE INTERFAZ Y SINCRONIZACIÓN
+     * ==========================================================================
+     */
+    function paintSliderTrack(slider) {
+      const min = parseFloat(slider.min);
+      const max = parseFloat(slider.max);
+      const val = parseFloat(slider.value);
+      const pct = ((val - min) / (max - min)) * 100;
+      slider.style.background = `linear-gradient(to right, #2557D6 0%, #2557D6 ${pct}%, #D3D7E2 ${pct}%, #D3D7E2 100%)`;
+    }
+
+    function applyCabColor(colorKey) {
+      state.cabColor = colorKey;
+      const pal = CAB_PALETTES[colorKey] || CAB_PALETTES.green;
+      pal.cab.forEach((hex, i) => {
+        const stop = document.getElementById(`cabStop${i}`);
+        if (stop) stop.setAttribute('stop-color', hex);
+      });
+      pal.hood.forEach((hex, i) => {
+        const stop = document.getElementById(`hoodStop${i}`);
+        if (stop) stop.setAttribute('stop-color', hex);
+      });
+      document.querySelectorAll('.cab-swatch').forEach((el) => {
+        el.classList.toggle('active', el.dataset.cab === colorKey);
+      });
+    }
+
+    function applyEnvironment(envKey) {
+      state.environment = envKey;
+      const env = ENV_PALETTES[envKey] || ENV_PALETTES.night;
+      env.sky.forEach((hex, i) => {
+        const stop = document.getElementById(`skyStop${i + 1}`);
+        if (stop) stop.setAttribute('stop-color', hex);
+      });
+      document.getElementById('mountainsPath').setAttribute('fill', env.mountain);
+      document.getElementById('starsGroup').setAttribute('opacity', env.starsOpacity);
+      document.getElementById('fogOverlay').setAttribute('opacity', env.fogOpacity);
+
+      document.querySelectorAll('.env-chip').forEach((el) => {
+        el.classList.toggle('active', el.dataset.env === envKey);
+      });
+    }
+
+    function syncWindshieldEyesUI(enabled) {
+      state.windshieldEyes = enabled;
+      dom.toggleWindshieldEyes.checked = enabled;
+      dom.toggleWindshieldEyes2.checked = enabled;
+      dom.quickEyesCard.classList.toggle('collapsed', !enabled);
+    }
+
+    function bindHoldButton(btn, onPress, onRelease) {
+      const start = (e) => {
+        if (e.cancelable) e.preventDefault();
+        audio.init();
+        btn.classList.add('is-pressed');
+        onPress();
+      };
+      const end = () => {
+        if (!btn.classList.contains('is-pressed')) return;
+        btn.classList.remove('is-pressed');
+        onRelease();
+      };
+
+      btn.addEventListener('mousedown', start);
+      btn.addEventListener('mouseup', end);
+      btn.addEventListener('mouseleave', end);
+      btn.addEventListener('touchstart', start, { passive: false });
+      btn.addEventListener('touchend', end);
+      btn.addEventListener('touchcancel', end);
+    }
+
+    /**
+     * ==========================================================================
+     * 6. INICIALIZACIÓN DE EVENTOS Y CONTROLES
+     * ==========================================================================
+     */
+    function bindAllControls() {
+      document.addEventListener('pointerdown', () => audio.init(), { once: true });
+
+      // Menú superior de Presets
+      dom.menuToggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        audio.init();
+        dom.presetsPopover.classList.toggle('hidden');
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!dom.presetsPopover.contains(e.target) && e.target !== dom.menuToggleBtn) {
+          dom.presetsPopover.classList.add('hidden');
+        }
+      });
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          audio.init();
+          applyPreset(btn.dataset.preset);
+          dom.presetsPopover.classList.add('hidden');
+        });
+      });
+
+      document.querySelectorAll('.cab-swatch').forEach((btn) => {
+        btn.addEventListener('click', () => applyCabColor(btn.dataset.cab));
+      });
+
+      document.querySelectorAll('.env-chip').forEach((btn) => {
+        btn.addEventListener('click', () => applyEnvironment(btn.dataset.env));
+      });
+
+      // Botón Pausa / Reproducir del visor
+      dom.pauseToggleBtn.addEventListener('click', () => {
+        audio.init();
+        state.isPaused = !state.isPaused;
+        dom.pauseIcon.style.display = state.isPaused ? 'none' : 'block';
+        dom.playIcon.style.display = state.isPaused ? 'block' : 'none';
+        dom.headerStatusDot.classList.toggle('is-paused', state.isPaused);
+        audio.updateEngine(state.dieselIdle, state.isPaused, state.rpmRatio, state.jakeActive);
+        if (state.isPaused) {
+          audio.setAirHorn(false, true);
+        }
+      });
+
+      // Navegación por 3 pestañas
+      document.querySelectorAll('.tab-btn').forEach((tabBtn) => {
+        tabBtn.addEventListener('click', () => {
+          const target = tabBtn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach((b) => {
+            const active = b === tabBtn;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          document.querySelectorAll('.tab-view').forEach((view) => {
+            view.classList.toggle('hidden', view.id !== `view-${target}`);
+          });
+        });
+      });
+
+      // Sliders principales
+      paintSliderTrack(dom.suspensionSlider);
+      dom.suspensionSlider.addEventListener('input', (e) => {
+        state.suspension = parseInt(e.target.value, 10);
+        dom.suspensionValue.textContent = `${state.suspension}%`;
+        paintSliderTrack(dom.suspensionSlider);
+      });
+
+      paintSliderTrack(dom.bumperSlider);
+      dom.bumperSlider.addEventListener('input', (e) => {
+        state.bumperHeight = parseInt(e.target.value, 10);
+        dom.bumperValue.textContent = `${state.bumperHeight}%`;
+        paintSliderTrack(dom.bumperSlider);
+      });
+
+      paintSliderTrack(dom.eyeBrightnessSlider);
+      dom.eyeBrightnessSlider.addEventListener('input', (e) => {
+        state.eyeBrightness = parseInt(e.target.value, 10);
+        dom.eyeBrightnessVal.textContent = `${state.eyeBrightness}%`;
+        paintSliderTrack(dom.eyeBrightnessSlider);
+      });
+
+      // Switches Pestaña 1
+      dom.toggleSway.addEventListener('change', (e) => { state.sway = e.target.checked; });
+      dom.toggleWindshieldEyes.addEventListener('change', (e) => syncWindshieldEyesUI(e.target.checked));
+      dom.toggleWindshieldEyes2.addEventListener('change', (e) => syncWindshieldEyesUI(e.target.checked));
+      dom.toggleHeadlights.addEventListener('change', (e) => { state.headlights = e.target.checked; });
+      dom.toggleHeadlightFlash.addEventListener('change', (e) => { state.headlightFlash = e.target.checked; });
+      dom.toggleFogFlash.addEventListener('change', (e) => { state.fogFlash = e.target.checked; });
+      dom.toggleGrilleLight.addEventListener('change', (e) => { state.grilleLight = e.target.checked; });
+      dom.toggleBeacons.addEventListener('change', (e) => { state.beacons = e.target.checked; });
+      dom.toggleDieselIdle.addEventListener('change', (e) => {
+        state.dieselIdle = e.target.checked;
+        audio.init();
+        audio.updateEngine(state.dieselIdle, state.isPaused, state.rpmRatio, state.jakeActive);
+      });
+
+      // Selectores de Expresión y Color de Ojos LED
+      document.querySelectorAll('.eye-expr-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.eyeExpression = btn.dataset.expr;
+          document.querySelectorAll('.eye-expr-chip').forEach((b) => {
+            b.classList.toggle('active', b.dataset.expr === state.eyeExpression);
+          });
+        });
+      });
+
+      document.querySelectorAll('.eye-color-swatch').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.eyeColor = btn.dataset.eyecolor;
+          document.querySelectorAll('.eye-color-swatch').forEach((b) => {
+            b.classList.toggle('active', b.dataset.eyecolor === state.eyeColor);
+          });
+        });
+      });
+
+      // Switches y Chips Pestaña 2 (Luces)
+      dom.toggleChickenLights.addEventListener('change', (e) => { state.chickenLights = e.target.checked; });
+      document.querySelectorAll('.chicken-mode-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.chickenMode = btn.dataset.chicken;
+          document.querySelectorAll('.chicken-mode-chip').forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      dom.toggleMirrorLights.addEventListener('change', (e) => { state.mirrorLights = e.target.checked; });
+      dom.toggleAngelEyes.addEventListener('change', (e) => { state.angelEyes = e.target.checked; });
+      dom.toggleStrobes.addEventListener('change', (e) => { state.strobes = e.target.checked; });
+      document.querySelectorAll('.strobe-mode-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.strobeMode = btn.dataset.strobe;
+          document.querySelectorAll('.strobe-mode-chip').forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      dom.toggleHazards.addEventListener('change', (e) => { state.hazards = e.target.checked; });
+      dom.toggleUnderglow.addEventListener('change', (e) => { state.underglow = e.target.checked; });
+      document.querySelectorAll('.neon-swatch').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.neonColor = btn.dataset.neon;
+          document.querySelectorAll('.neon-swatch').forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      // Controles Pestaña 3 (Show y Extras)
+      document.querySelectorAll('.wiper-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.wiperMode = btn.dataset.wiper;
+          document.querySelectorAll('.wiper-chip').forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      dom.toggleHeavySmoke.addEventListener('change', (e) => { state.heavySmoke = e.target.checked; });
+      dom.toggleAirRideActive.addEventListener('change', (e) => { state.airRideActive = e.target.checked; });
+
+      // Botones inferiores mantenidos (Soporte táctil y de ratón)
+      bindHoldButton(
+        dom.revEngineBtn,
+        () => {
+          if (!state.dieselIdle) {
+            state.dieselIdle = true;
+            dom.toggleDieselIdle.checked = true;
+          }
+          state.revActive = true;
+        },
+        () => {
+          if (state.revActive && state.rpmRatio > 0.35) {
+            audio.triggerTurboBlowOff();
+          }
+          state.revActive = false;
+        }
+      );
+
+      bindHoldButton(
+        dom.jakeBrakeBtn,
+        () => {
+          if (!state.dieselIdle) {
+            state.dieselIdle = true;
+            dom.toggleDieselIdle.checked = true;
+          }
+          state.jakeActive = true;
+          if (state.rpmRatio < 0.45) {
+            state.rpmRatio = 0.52;
+          }
+        },
+        () => {
+          state.jakeActive = false;
+        }
+      );
+
+      bindHoldButton(
+        dom.airHornBtn,
+        () => {
+          state.hornActive = true;
+          audio.setAirHorn(true, state.isPaused);
+        },
+        () => {
+          state.hornActive = false;
+          audio.setAirHorn(false, state.isPaused);
+        }
+      );
+
+      dom.airBrakeBtn.addEventListener('click', () => {
+        audio.init();
+        audio.triggerAirBrake();
+        state.brakePitch = 5.5;
+        state.airPsi = Math.max(88, state.airPsi - 14);
+      });
+    }
+
+    function applyPreset(preset) {
+      if (preset === 'show' || preset === 'reset') {
+        state.suspension = 100;
+        state.bumperHeight = -100;
+        state.sway = true;
+        state.headlights = true;
+        state.headlightFlash = true;
+        state.fogFlash = true;
+        state.grilleLight = true;
+        state.beacons = true;
+        state.dieselIdle = true;
+        syncWindshieldEyesUI(true);
+        state.eyeExpression = preset === 'show' ? 'show' : 'angry';
+        state.chickenLights = true;
+        state.chickenMode = preset === 'show' ? 'sweep' : 'steady';
+        state.mirrorLights = true;
+        state.angelEyes = true;
+        state.strobes = preset === 'show';
+        state.hazards = false;
+        state.underglow = true;
+        state.neonColor = preset === 'show' ? 'rgb' : 'blue';
+        state.heavySmoke = preset === 'show';
+        state.airRideActive = true;
+      } else if (preset === 'highway') {
+        state.suspension = 25;
+        state.bumperHeight = 20;
+        state.sway = false;
+        state.headlights = true;
+        state.headlightFlash = false;
+        state.fogFlash = false;
+        state.grilleLight = true;
+        state.beacons = false;
+        state.dieselIdle = true;
+        syncWindshieldEyesUI(false);
+        state.chickenLights = true;
+        state.chickenMode = 'steady';
+        state.mirrorLights = true;
+        state.angelEyes = true;
+        state.strobes = false;
+        state.hazards = false;
+        state.underglow = false;
+        state.heavySmoke = false;
+        state.airRideActive = true;
+      } else if (preset === 'parked') {
+        state.suspension = 100;
+        state.bumperHeight = -100;
+        state.sway = false;
+        state.headlights = false;
+        state.headlightFlash = false;
+        state.fogFlash = false;
+        state.grilleLight = false;
+        state.beacons = false;
+        state.dieselIdle = false;
+        syncWindshieldEyesUI(true);
+        state.eyeExpression = 'natural';
+        state.chickenLights = false;
+        state.mirrorLights = false;
+        state.angelEyes = true;
+        state.strobes = false;
+        state.hazards = false;
+        state.underglow = true;
+        state.neonColor = 'blue';
+        state.heavySmoke = false;
+      }
+
+      // Actualizar controles visuales
+      dom.suspensionSlider.value = state.suspension;
+      dom.suspensionValue.textContent = `${state.suspension}%`;
+      paintSliderTrack(dom.suspensionSlider);
+
+      dom.bumperSlider.value = state.bumperHeight;
+      dom.bumperValue.textContent = `${state.bumperHeight}%`;
+      paintSliderTrack(dom.bumperSlider);
+
+      dom.toggleSway.checked = state.sway;
+      dom.toggleHeadlights.checked = state.headlights;
+      dom.toggleHeadlightFlash.checked = state.headlightFlash;
+      dom.toggleFogFlash.checked = state.fogFlash;
+      dom.toggleGrilleLight.checked = state.grilleLight;
+      dom.toggleBeacons.checked = state.beacons;
+      dom.toggleDieselIdle.checked = state.dieselIdle;
+      dom.toggleChickenLights.checked = state.chickenLights;
+      dom.toggleMirrorLights.checked = state.mirrorLights;
+      dom.toggleAngelEyes.checked = state.angelEyes;
+      dom.toggleStrobes.checked = state.strobes;
+      dom.toggleHazards.checked = state.hazards;
+      dom.toggleUnderglow.checked = state.underglow;
+      dom.toggleHeavySmoke.checked = state.heavySmoke;
+      dom.toggleAirRideActive.checked = state.airRideActive;
+
+      document.querySelectorAll('.eye-expr-chip').forEach((b) => b.classList.toggle('active', b.dataset.expr === state.eyeExpression));
+      document.querySelectorAll('.chicken-mode-chip').forEach((b) => b.classList.toggle('active', b.dataset.chicken === state.chickenMode));
+      document.querySelectorAll('.neon-swatch').forEach((b) => b.classList.toggle('active', b.dataset.neon === state.neonColor));
+
+      audio.updateEngine(state.dieselIdle, state.isPaused, state.rpmRatio, state.jakeActive);
+    }
+
+    /**
+     * ==========================================================================
+     * 7. PARTÍCULAS DE HUMO DIÉSEL Y BUCLE DE ANIMACIÓN (REQUESTANIMATIONFRAME)
+     * ==========================================================================
+     */
+    function spawnSmoke(x, y, isDense) {
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', x.toFixed(1));
+      circle.setAttribute('cy', y.toFixed(1));
+      circle.setAttribute('r', isDense ? '4.8' : '3');
+      circle.setAttribute('fill', isDense ? '#18202C' : '#475569');
+      dom.smokeLayer.appendChild(circle);
+
+      state.smokeParticles.push({
+        el: circle,
+        x,
+        y,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: isDense ? -(1.35 + Math.random() * 0.7) : -(0.55 + Math.random() * 0.35),
+        r: isDense ? 4.8 : 3,
+        alpha: isDense ? 0.68 : 0.32
+      });
+    }
+
+    let animTime = 0;
+    let lastTimestamp = 0;
+    let smokeAccumulator = 0;
+
+    function animationLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      if (!state.isPaused) {
+        animTime += dt;
+      }
+
+      const t = animTime;
+
+      // 1. ACTUALIZACIÓN DE RPM DEL T800, PRESIÓN NEUMÁTICA Y HUD
+      if (!state.isPaused) {
+        if (state.revActive) {
+          state.rpmRatio = Math.min(1, state.rpmRatio + dt * 1.48);
+        } else if (state.jakeActive) {
+          state.rpmRatio = Math.max(0.15, state.rpmRatio - dt * 0.55);
+        } else {
+          state.rpmRatio = Math.max(0, state.rpmRatio - dt * 1.05);
+        }
+
+        if (state.dieselIdle && state.airPsi < 120) {
+          state.airPsi = Math.min(120, state.airPsi + dt * (2.5 + state.rpmRatio * 7));
+        }
+
+        if (state.brakePitch > 0) {
+          state.brakePitch = Math.max(0, state.brakePitch - dt * 12);
+        }
+
+        audio.updateEngine(state.dieselIdle, state.isPaused, state.rpmRatio, state.jakeActive);
+      }
+
+      const currentRpm = state.dieselIdle ? Math.round(620 + state.rpmRatio * 1530) : 0;
+      dom.rpmHud.classList.toggle('off', !state.dieselIdle);
+      dom.rpmText.textContent = state.dieselIdle ? `${currentRpm} RPM` : 'MOTOR OFF';
+      dom.rpmBarFill.style.width = state.dieselIdle ? `${18 + state.rpmRatio * 82}%` : '0%';
+      dom.headerStatusText.textContent = `${state.isPaused ? 'Pausado' : 'Kenworth T800'} · ${Math.round(state.airPsi)} PSI`;
+
+      // 2. SUSPENSIÓN NEUMÁTICA, BALANCEO LATERAL, VIBRACIÓN DIÉSEL Y TORQUE
+      const suspensionDropY = (state.suspension / 100) * 14.5;
+      const swayAngle = state.sway ? Math.sin(t * 1.85) * 1.45 : 0;
+      const airRideMultiplier = state.airRideActive ? 1 : 0.25;
+      const torqueTilt = state.rpmRatio * -1.25 * airRideMultiplier;
+      const idleVibY = state.dieselIdle ? Math.sin(t * (38 + state.rpmRatio * 42)) * (0.38 + state.rpmRatio * 0.45) : 0;
+      const totalY = suspensionDropY + idleVibY + (state.brakePitch * airRideMultiplier);
+      const totalAngle = swayAngle + torqueTilt;
+
+      dom.truckBodyGroup.setAttribute(
+        'transform',
+        `translate(0, ${totalY.toFixed(2)}) rotate(${totalAngle.toFixed(2)}, 210, 195)`
+      );
+
+      // 3. ALTURA DEL BÓMPER DELANTERO
+      const bumperOffsetY = (-state.bumperHeight / 100) * 8;
+      dom.bumperAssembly.setAttribute('transform', `translate(0, ${bumperOffsetY.toFixed(2)})`);
+
+      // 4. FAROS PRINCIPALES Y PARPADEO ALTERNADO
+      if (state.headlights) {
+        let leftOp = 1;
+        let rightOp = 1;
+        if (state.headlightFlash) {
+          const pulse = Math.sin(t * 7.5);
+          leftOp = pulse > 0 ? 1 : 0.25;
+          rightOp = pulse <= 0 ? 1 : 0.25;
+        }
+        dom.headlightGlowLeft.setAttribute('opacity', leftOp.toFixed(2));
+        dom.headlightGlowRight.setAttribute('opacity', rightOp.toFixed(2));
+        dom.groundBeamLeft.setAttribute('opacity', (leftOp * 0.85).toFixed(2));
+        dom.groundBeamRight.setAttribute('opacity', (rightOp * 0.85).toFixed(2));
+      } else {
+        dom.headlightGlowLeft.setAttribute('opacity', '0');
+        dom.headlightGlowRight.setAttribute('opacity', '0');
+        dom.groundBeamLeft.setAttribute('opacity', '0');
+        dom.groundBeamRight.setAttribute('opacity', '0');
+      }
+
+      // 5. EXPLORADORAS PARPADEANTES EN EL BÓMPER
+      if (state.fogFlash) {
+        const fogAlt = Math.sin(t * 9.5) > 0;
+        dom.fogGlowLeft.setAttribute('opacity', fogAlt ? '1' : '0.12');
+        dom.fogGlowRight.setAttribute('opacity', !fogAlt ? '1' : '0.12');
+        dom.fogLedsLeft.setAttribute('opacity', fogAlt ? '1' : '0.35');
+        dom.fogLedsRight.setAttribute('opacity', !fogAlt ? '1' : '0.35');
+      } else {
+        dom.fogGlowLeft.setAttribute('opacity', '0.55');
+        dom.fogGlowRight.setAttribute('opacity', '0.55');
+        dom.fogLedsLeft.setAttribute('opacity', '0.85');
+        dom.fogLedsRight.setAttribute('opacity', '0.85');
+      }
+
+      // 6. LUZ NARANJA EN PARRILLA
+      dom.grilleOrangeGroup.setAttribute(
+        'opacity',
+        state.grilleLight ? (0.85 + Math.sin(t * 3.2) * 0.15).toFixed(2) : '0'
+      );
+
+      // 7. LICUADORAS GIRATORIAS EN EL TECHO
+      if (state.beacons) {
+        const rotL = Math.abs(Math.cos(t * 6.2));
+        const rotR = Math.abs(Math.sin(t * 6.2));
+        dom.beaconGlowLeft.setAttribute('opacity', (0.35 + rotL * 0.65).toFixed(2));
+        dom.beaconGlowRight.setAttribute('opacity', (0.35 + rotR * 0.65).toFixed(2));
+        dom.beaconBeamLeft.setAttribute('opacity', (rotL * 0.95).toFixed(2));
+        dom.beaconBeamRight.setAttribute('opacity', (rotR * 0.95).toFixed(2));
+        dom.beaconBeamLeft.setAttribute('transform', `scale(${(0.35 + rotL * 0.85).toFixed(2)}, 1)`);
+        dom.beaconBeamRight.setAttribute('transform', `scale(${(0.35 + rotR * 0.85).toFixed(2)}, 1)`);
+        dom.beaconBeamLeft.style.transformOrigin = '173px 50px';
+        dom.beaconBeamRight.style.transformOrigin = '247px 50px';
+      } else {
+        dom.beaconGlowLeft.setAttribute('opacity', '0');
+        dom.beaconGlowRight.setAttribute('opacity', '0');
+        dom.beaconBeamLeft.setAttribute('opacity', '0');
+        dom.beaconBeamRight.setAttribute('opacity', '0');
+      }
+
+      // 8. OJOS LED EN EL PARABRISAS (DEVIL EYES CORREGIDOS CON PÁRPADOS LIMPIOS)
+      if (state.windshieldEyes) {
+        const bright = state.eyeBrightness / 100;
+        dom.windshieldLedEyesGroup.setAttribute('opacity', bright.toFixed(2));
+        const eyePal = EYE_PALETTES[state.eyeColor] || EYE_PALETTES.red;
+
+        dom.ledEyeLeftGlow.setAttribute('fill', eyePal.main);
+        dom.ledEyeLeftCore.setAttribute('fill', eyePal.main);
+        dom.ledEyeLeftRim.setAttribute('stroke', eyePal.rim);
+        dom.eyeAmbientLeft.setAttribute('fill', eyePal.glow);
+
+        dom.ledEyeRightGlow.setAttribute('fill', eyePal.main);
+        dom.ledEyeRightCore.setAttribute('fill', eyePal.main);
+        dom.ledEyeRightRim.setAttribute('stroke', eyePal.rim);
+        dom.eyeAmbientRight.setAttribute('fill', eyePal.glow);
+
+        dom.hoodEyeReflection.setAttribute('fill', eyePal.main);
+        dom.hoodEyeReflection.setAttribute('opacity', (0.24 * bright).toFixed(2));
+
+        // Expresión activa (Show alterna cada 2.6 segundos)
+        const showSeq = ['angry', 'scan', 'wink', 'natural'];
+        const expr = state.eyeExpression === 'show'
+          ? showSeq[Math.floor(t / 2.6) % showSeq.length]
+          : state.eyeExpression;
+
+        // Párpados dinámicos sin deformar el contorno almendrado
+        if (expr === 'angry') {
+          dom.leftUpperEyelid.setAttribute('points', '160,82 206,82 206,96.5 160,88');
+          dom.leftLowerEyelid.setAttribute('points', '160,110 206,110 206,102 160,104');
+          dom.rightUpperEyelid.setAttribute('points', '214,82 260,82 260,88 214,96.5');
+          dom.rightLowerEyelid.setAttribute('points', '214,110 260,110 260,104 214,102');
+        } else if (expr === 'wink') {
+          // Ojo izquierdo abierto natural, ojo derecho cerrado en guiño limpio
+          dom.leftUpperEyelid.setAttribute('points', '160,82 206,82 206,87 160,87');
+          dom.leftLowerEyelid.setAttribute('points', '160,110 206,110 206,104 160,104');
+          dom.rightUpperEyelid.setAttribute('points', '214,82 260,82 260,96 214,96');
+          dom.rightLowerEyelid.setAttribute('points', '214,110 260,110 260,96.5 214,96.5');
+        } else {
+          // Natural y Escaneo: apertura amplia y limpia
+          dom.leftUpperEyelid.setAttribute('points', '160,82 206,82 206,87 160,87');
+          dom.leftLowerEyelid.setAttribute('points', '160,110 206,110 206,104 160,104');
+          dom.rightUpperEyelid.setAttribute('points', '214,82 260,82 260,87 214,87');
+          dom.rightLowerEyelid.setAttribute('points', '214,110 260,110 260,104 214,104');
+        }
+
+        // Movimiento orgánico de pupilas dentro del ojo
+        const shiftX = expr === 'scan'
+          ? Math.sin(t * 3.6) * 5.6
+          : Math.sin(t * 1.1) * 1.4;
+        dom.ledPupilLeftGroup.setAttribute('transform', `translate(${shiftX.toFixed(1)}, 0)`);
+        dom.ledPupilRightGroup.setAttribute('transform', `translate(${shiftX.toFixed(1)}, 0)`);
+        dom.ledPupilRightGroup.setAttribute('opacity', expr === 'wink' ? '0' : '1');
+
+        // Parpadeo natural rápido cada 4.4s
+        const blinkCycle = t % 4.4;
+        const isBlink = blinkCycle > 4.24;
+        const scaleY = isBlink ? 0.14 : 1;
+        dom.ledEyeLeftBlinkGroup.setAttribute('transform', `translate(0, ${(1 - scaleY) * 96}) scale(1, ${scaleY})`);
+        dom.ledEyeRightBlinkGroup.setAttribute('transform', `translate(0, ${(1 - scaleY) * 96}) scale(1, ${scaleY})`);
+      } else {
+        dom.windshieldLedEyesGroup.setAttribute('opacity', '0');
+        dom.hoodEyeReflection.setAttribute('opacity', '0');
+      }
+
+      // 9. CHICKEN LIGHTS EN TECHO Y VISERA
+      if (state.chickenLights) {
+        dom.chickenLightsGroup.setAttribute('opacity', '1');
+        const total = dom.chickenLeds.length;
+        dom.chickenLeds.forEach((led, idx) => {
+          let op = 1;
+          if (state.chickenMode === 'sweep') {
+            const activePos = (t * 8) % total;
+            const dist = Math.min(Math.abs(idx - activePos), total - Math.abs(idx - activePos));
+            op = Math.max(0.22, 1 - dist * 0.35);
+          } else if (state.chickenMode === 'pulse') {
+            op = 0.35 + 0.65 * Math.abs(Math.sin(t * 4.2));
+          }
+          led.setAttribute('opacity', op.toFixed(2));
+        });
+      } else {
+        dom.chickenLightsGroup.setAttribute('opacity', '0');
+      }
+
+      // 10. LUCES EN ESPEJOS Y ESTRIBOS + OJOS DE ÁNGEL
+      dom.mirrorAndStepLightsGroup.setAttribute('opacity', state.mirrorLights ? '1' : '0');
+      dom.angelEyesLeft.setAttribute('opacity', state.angelEyes ? '0.95' : '0');
+      dom.angelEyesRight.setAttribute('opacity', state.angelEyes ? '0.95' : '0');
+
+      // 11. BARRAS LED ESTROBOSCÓPICAS
+      if (state.strobes) {
+        const flashPhase = Math.floor(t * 14) % 4;
+        const leftOn = flashPhase === 0 || flashPhase === 1;
+        const c1 = state.strobeMode === 'police' ? '#2563EB' : '#FFFFFF';
+        const c2 = state.strobeMode === 'police' ? '#EF4444' : '#FF9E00';
+
+        dom.topStrobeBar.setAttribute('opacity', '1');
+        dom.grilleStrobeGroup.setAttribute('opacity', '1');
+
+        dom.topStrobeLeft.setAttribute('fill', c1);
+        dom.topStrobeRight.setAttribute('fill', c2);
+        dom.topStrobeLeft.setAttribute('opacity', leftOn ? '1' : '0.08');
+        dom.topStrobeRight.setAttribute('opacity', !leftOn ? '1' : '0.08');
+
+        dom.grilleStrobeLeft.setAttribute('fill', c1);
+        dom.grilleStrobeRight.setAttribute('fill', c2);
+        dom.grilleStrobeLowLeft.setAttribute('fill', c2);
+        dom.grilleStrobeLowRight.setAttribute('fill', c1);
+
+        dom.grilleStrobeLeft.setAttribute('opacity', leftOn ? '1' : '0.08');
+        dom.grilleStrobeRight.setAttribute('opacity', !leftOn ? '1' : '0.08');
+        dom.grilleStrobeLowLeft.setAttribute('opacity', !leftOn ? '1' : '0.08');
+        dom.grilleStrobeLowRight.setAttribute('opacity', leftOn ? '1' : '0.08');
+      } else {
+        dom.topStrobeBar.setAttribute('opacity', '0');
+        dom.grilleStrobeGroup.setAttribute('opacity', '0');
+      }
+
+      // 12. LUCES ESTACIONARIAS + RELÉ MECÁNICO
+      if (state.hazards) {
+        const halfCycle = Math.floor(t * 2.5);
+        const on = halfCycle % 2 === 0;
+        dom.turnGlowLeft.setAttribute('opacity', on ? '1' : '0.15');
+        dom.turnGlowRight.setAttribute('opacity', on ? '1' : '0.15');
+
+        if (!state.isPaused && halfCycle !== state.lastHazardHalfCycle) {
+          state.lastHazardHalfCycle = halfCycle;
+          audio.triggerRelayClick(on);
+        }
+      } else {
+        dom.turnGlowLeft.setAttribute('opacity', '0.28');
+        dom.turnGlowRight.setAttribute('opacity', '0.28');
+        state.lastHazardHalfCycle = -1;
+      }
+
+      // 13. NEÓN BAJO CHASIS (UNDERGLOW)
+      if (state.underglow) {
+        dom.underglowPool.setAttribute('opacity', '0.92');
+        if (state.neonColor === 'rgb') {
+          const hue = Math.floor((t * 75) % 360);
+          document.getElementById('neonStop0').setAttribute('stop-color', `hsl(${hue}, 95%, 68%)`);
+          document.getElementById('neonStop1').setAttribute('stop-color', `hsl(${(hue + 35) % 360}, 90%, 52%)`);
+          document.getElementById('neonStop2').setAttribute('stop-color', `hsl(${(hue + 70) % 360}, 85%, 42%)`);
+        } else {
+          const nPal = NEON_PALETTES[state.neonColor] || NEON_PALETTES.blue;
+          document.getElementById('neonStop0').setAttribute('stop-color', nPal[0]);
+          document.getElementById('neonStop1').setAttribute('stop-color', nPal[1]);
+          document.getElementById('neonStop2').setAttribute('stop-color', nPal[2]);
+        }
+      } else {
+        dom.underglowPool.setAttribute('opacity', '0');
+      }
+
+      // 14. LIMPIAPARABRISAS ANIMADOS
+      let wiperDeg = 0;
+      if (state.wiperMode === 'fast') {
+        wiperDeg = (Math.sin(t * 7.5) + 1) * 34;
+      } else if (state.wiperMode === 'intermittent') {
+        const cycle = t % 3.4;
+        if (cycle < 1.1) {
+          wiperDeg = Math.sin((cycle / 1.1) * Math.PI) * 68;
+        }
+      }
+      dom.wiperLeft.setAttribute('transform', `rotate(${wiperDeg.toFixed(1)}, 185, 109)`);
+      dom.wiperRight.setAttribute('transform', `rotate(${wiperDeg.toFixed(1)}, 235, 109)`);
+
+      // 15. HUMO DIÉSEL EN AMBAS CHIMENEAS
+      if (!state.isPaused && state.dieselIdle) {
+        const isDenseSmoke = state.heavySmoke || state.rpmRatio > 0.25;
+        smokeAccumulator += dt * ((state.heavySmoke ? 9 : 3.5) + state.rpmRatio * 14);
+        if (smokeAccumulator >= 1) {
+          smokeAccumulator = 0;
+          spawnSmoke(143, 30 + totalY, isDenseSmoke);
+          spawnSmoke(277, 30 + totalY, isDenseSmoke);
+        }
+      }
+
+      if (!state.isPaused) {
+        for (let i = state.smokeParticles.length - 1; i >= 0; i--) {
+          const p = state.smokeParticles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.r += dt * 7.5;
+          p.alpha -= dt * 0.42;
+
+          if (p.alpha <= 0) {
+            p.el.remove();
+            state.smokeParticles.splice(i, 1);
+          } else {
+            p.el.setAttribute('cx', p.x.toFixed(1));
+            p.el.setAttribute('cy', p.y.toFixed(1));
+            p.el.setAttribute('r', p.r.toFixed(1));
+            p.el.setAttribute('opacity', p.alpha.toFixed(2));
+          }
+        }
+      }
+
+      // 16. ONDAS VISUALES DE CORNETA DE AIRE
+      dom.hornSoundWaves.setAttribute(
+        'opacity',
+        state.hornActive ? (0.55 + 0.45 * Math.sin(t * 28)).toFixed(2) : '0'
+      );
+
+      requestAnimationFrame(animationLoop);
+    }
+
+    /**
+     * ==========================================================================
+     * 8. ARRANQUE INICIAL
+     * ==========================================================================
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      bindAllControls();
+      applyCabColor('green');
+      applyEnvironment('night');
+      syncWindshieldEyesUI(true);
+      requestAnimationFrame(animationLoop);
+    });
+  </script>
+</body>
+</html>
